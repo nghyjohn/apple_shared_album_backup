@@ -1,25 +1,35 @@
 # Apple Shared Album Backup
 
-Apple Shared Album Backup creates immutable local snapshots of macOS Photos Shared Albums and renders a searchable, filterable static timeline.
+Apple Shared Album Backup saves copies of a macOS Shared Album on your Mac.
 
-The project is Mac-first. macOS Photos owns iCloud authentication and `osxphotos` exports Shared Album media locally. Python never receives Apple credentials, directly authenticates to iCloud, or writes to the Photos library.
+It downloads the album media, keeps comments and likes, and creates a local web page that looks like a photo timeline. It does not use or store an iCloud password.
 
-## Features
+## Sample
 
-- Exports every Shared Album media file, including photos, videos, Live Photo components, HEIC/HEIF, and RAW formats.
-- Preserves media in timestamped immutable snapshot folders.
-- Imports descriptions, comments, and likes from `osxphotos` JSON sidecars.
-- Generates HEIC/RAW JPEG previews with macOS `sips`.
-- Converts MOV/AVI files to browser-compatible H.264 MP4 when `ffmpeg` is available.
-- Builds static `index.html` and historical snapshot pages.
-- Combines the latest snapshot from all configured albums.
-- Filters by album, year, and file extension.
-- Searches filenames, descriptions, comments, and likers.
-- Supports 100/200/500/all pagination and light/dark themes.
-- Opens media, EXIF, comments, and likes in an in-page dialog.
-- Keeps original MOV and RAW files available for download.
+![Synthetic sample of the timeline](docs/sample-timeline.svg)
 
-## Architecture
+This image is only a sample. It shows placeholder media and fake text. It does not show any real photo, person, comment, or reaction.
+
+## What it does
+
+- Finds a named Shared Album in macOS Photos.
+- Downloads photos and videos.
+- Keeps comments and likes.
+- Saves original and browser-friendly media copies.
+- Keeps earlier backup snapshots.
+- Creates a static HTML timeline that can be opened in Safari or another browser.
+
+## What the timeline can do
+
+- Filter by album, year, and file type.
+- Search by filename, description, comment, or liker.
+- Show 100, 200, 500, or all items per page.
+- Use light or dark mode.
+- Open photos and videos in a dialog.
+- Show exported EXIF data.
+- Download the original file.
+
+## How it works
 
 ```mermaid
 flowchart TD
@@ -60,7 +70,15 @@ flowchart TD
     Renderer --> History
 ```
 
-## Data layout
+The technical flow is:
+
+1. `osxphotos` reads the Shared Album and exports local files.
+2. Python creates one snapshot folder for each backup run.
+3. `sips` creates JPEG previews for HEIC and RAW files.
+4. `ffmpeg` creates browser MP4 copies for MOV and AVI files when available.
+5. The HTML renderer creates the timeline.
+
+## Files created
 
 ```text
 albums/
@@ -68,11 +86,10 @@ albums/
     manifest.json
     snapshots/
       <run-id>/
-        <media-file>
-        <media-file>.json
-        <media-file>.browser.mp4
-        <media-file>.preview.jpg
-        manifest.json
+        original media
+        media JSON metadata
+        browser.mp4
+        preview.jpg
 
 site/
   index.html
@@ -80,100 +97,68 @@ site/
     <run-id>.html
 ```
 
-An item absent from a later snapshot is retained in earlier snapshots and recorded as removed in the later manifest.
+## Requirements
 
-## Dependencies
-
-### Python
-
+- macOS
 - Python 3.12 or newer
+- Full Disk Access for Terminal or VS Code
+- macOS Photos
+- `osxphotos`
+- `sips`, included with macOS
+- `ffmpeg`, optional
+
+Python packages:
+
 - `osxphotos==0.78.3`
 - `pytest==9.2.0` for tests
 
-### macOS tools
-
-- macOS Photos.app
-- Full Disk Access for Terminal or VS Code
-- `/usr/bin/sips` for HEIC/RAW JPEG previews
-- Optional `ffmpeg` for MOV/AVI H.264 browser renditions and posters
-
-The project uses no iCloud login library and stores no Apple credentials.
-
 ## Setup
 
-Install the project and test dependencies:
+Create a Python environment and install the project:
 
 ```bash
 python3 -m venv .venv
 .venv/bin/python -m pip install -e '.[test]'
 ```
 
-Create the configuration and export folder:
+Create an album configuration:
 
 ```bash
 .venv/bin/apple-share-album-backup setup --album-name "Family"
 ```
 
-This creates `albums.json`, the export directory, and `conversation.json`.
-
 ## Commands
 
 ```bash
-# Export, snapshot, generate previews/renditions, and render HTML
-.venv/bin/apple-share-album-backup backup
-
-# Diagnose macOS permissions, tools, configuration, and album access
+# Check macOS, tools, permissions, disk space, and album access
 .venv/bin/apple-share-album-backup preflight
 
-# Render existing snapshots without exporting again
-.venv/bin/apple-share-album-backup render --backup-root . --render-root site
+# Export, save the snapshot, and create the HTML timeline
+.venv/bin/apple-share-album-backup backup
 
-# Remove the generated static site
+# Recreate HTML from existing snapshots
+.venv/bin/apple-share-album-backup render
+
+# Remove the generated site folder
 .venv/bin/apple-share-album-backup clean
 ```
 
-Before `backup` exports anything, it runs preflight diagnostics for the operating system, osxphotos, sips, configuration, Photos library, export directory, free disk space, and selected Shared Album. `ffmpeg` is optional and reported separately.
-
-For multiple albums, select one by local album ID:
+For multiple albums:
 
 ```bash
 .venv/bin/apple-share-album-backup backup --album-id family
 ```
 
-After backup or render completes:
+After a backup:
 
 ```bash
 open site/index.html
 ```
 
-Open `site/history/<run-id>.html` to view one specific snapshot.
+Open `site/history/<run-id>.html` to view one older snapshot.
 
-## Timeline behavior
+## Privacy and read-only behavior
 
-- `site/index.html` combines the latest snapshot of every configured album.
-- Filenames appear above media dates.
-- Filename, description, comments, and likers are searchable.
-- Image cards open the in-page media dialog.
-- HEIC cards use generated JPEG previews.
-- RAW cards use generated JPEG previews when conversion succeeds.
-- MOV/AVI cards use H.264 browser renditions when `ffmpeg` creates them.
-- The dialog provides EXIF metadata and a link to the original media.
-- Clicking outside the dialog or closing it releases loaded media sources.
+The program does not receive or store Apple credentials.
 
-## macOS permissions
-
-Grant **Full Disk Access** to the app launching the command:
-
-`System Settings -> Privacy & Security -> Full Disk Access`
-
-Also grant Photos automation access if macOS prompts for it.
-
-## Read-only guarantee
-
-The project does not:
-
-- Authenticate or send Apple credentials from Python.
-- Upload, delete, modify, favorite, keyword-tag, comment on, or react to iCloud media.
-- Modify Photos albums or account settings.
-
-It reads the local Photos library through `osxphotos`, writes only local export/snapshot/site files, and displays local backups.
+It does not upload, delete, edit, like, comment on, or change anything in iCloud or macOS Photos.
