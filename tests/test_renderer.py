@@ -1,0 +1,222 @@
+from pathlib import Path
+
+from apple_share_album_backup.renderer import render_timeline
+
+
+def test_renderer_builds_latest_and_history_pages(tmp_path: Path):
+    album = tmp_path / "albums" / "album-1"
+    snapshot = album / "snapshots" / "2026-12-20T03-00-00Z"
+    snapshot.mkdir(parents=True)
+    (snapshot / "manifest.json").write_text(
+        '{"album_id":"album-1","album_name":"Family","run_id":"2026-12-20T03-00-00Z","media_count":1,"removals":[]}'
+    )
+    (snapshot / "photo-1.json").write_text(
+        '{"id":"photo-1","filename":"photo-1.jpg","uploaded_at":"2026-12-20T02:00:00Z","comments":[],"reactions":[]}'
+    )
+
+    output = tmp_path / "site"
+    render_timeline(tmp_path, output)
+
+    assert (output / "index.html").is_file()
+    assert "Family" in (output / "index.html").read_text()
+    assert (output / "history" / "2026-12-20T03-00-00Z.html").is_file()
+
+
+def test_renderer_links_media_and_displays_conversation(tmp_path: Path):
+    album = tmp_path / "albums" / "album-1"
+    snapshot = album / "snapshots" / "2026-12-20T03-00-00Z"
+    snapshot.mkdir(parents=True)
+    (snapshot / "photo-1.jpg").write_bytes(b"jpg")
+    (snapshot / "manifest.json").write_text(
+        '{"album_id":"album-1","album_name":"Family","run_id":"2026-12-20T03-00-00Z","media_count":1,"removals":[]}'
+    )
+    (snapshot / "photo-1.json").write_text(
+        '{"id":"photo-1","filename":"photo-1.jpg","uploaded_at":"2026-12-20T02:00:00Z",'
+        '"description":"At the park","comments":[{"user_name":"Alice","text":"Lovely"}],'
+        '"reactions":[{"user_name":"Bob"}],"components":["photo-1.jpg"]}'
+    )
+
+    output = tmp_path / "site"
+    render_timeline(tmp_path, output)
+
+    history = (output / "history" / "2026-12-20T03-00-00Z.html").read_text()
+    assert "photo-1.jpg" in history
+    assert 'src="../../albums/album-1/snapshots/2026-12-20T03-00-00Z/photo-1.jpg?v=2026-12-20T03-00-00Z"' in history
+    assert "At the park" in history
+    assert "Alice" in history
+    assert "Lovely" in history
+    assert "Bob" in history
+
+    index = (output / "index.html").read_text()
+    assert 'src="../albums/album-1/snapshots/2026-12-20T03-00-00Z/photo-1.jpg?v=2026-12-20T03-00-00Z"' in index
+
+
+def test_index_includes_album_year_media_search_pagination_and_theme_controls(tmp_path: Path):
+    album = tmp_path / "albums" / "baby"
+    snapshot = album / "snapshots" / "2026-12-20T03-00-00Z"
+    snapshot.mkdir(parents=True)
+    (snapshot / "photo-1.jpg").write_bytes(b"jpg")
+    (snapshot / "manifest.json").write_text(
+        '{"album_id":"baby","album_name":"Baby","run_id":"2026-12-20T03-00-00Z","media_count":1,"removals":[]}'
+    )
+    (snapshot / "photo-1.json").write_text(
+        '{"id":"photo-1","filename":"photo-1.jpg","uploaded_at":"2025-06-01T12:00:00Z",'
+        '"comments":[{"user_name":"Alice","text":"Birthday"}],"reactions":[],"components":["photo-1.jpg"]}'
+    )
+
+    output = tmp_path / "site"
+    render_timeline(tmp_path, output)
+
+    index = (output / "index.html").read_text()
+    assert 'id="albumFilter"' in index
+    assert 'id="yearFilter"' in index
+    assert 'id="extensionFilter"' in index
+    assert 'id="searchInput"' in index
+    assert 'id="pageSize"' in index
+    assert 'id="themeToggle"' in index
+    assert 'id="pageJump"' in index
+    assert 'id="previousPage"' in index
+    assert 'id="nextPage"' in index
+    assert "Birthday" in index
+    assert 'id="extensionFilter"' in index
+    assert 'mediaDialog.addEventListener' in index
+    assert 'data-search' in index
+    assert 'filename' in index
+
+
+def test_video_cards_do_not_autoplay_and_dialog_clears_media_on_close(tmp_path: Path):
+    album = tmp_path / "albums" / "baby"
+    snapshot = album / "snapshots" / "2026-12-21T00-00-00Z"
+    snapshot.mkdir(parents=True)
+    (snapshot / "clip.mp4").write_bytes(b"video")
+    (snapshot / "manifest.json").write_text(
+        '{"album_id":"baby","album_name":"Baby","run_id":"2026-12-21T00-00-00Z","media_count":1,"removals":[]}'
+    )
+    (snapshot / "clip.mp4.json").write_text(
+        '{"id":"clip.mp4","filename":"clip.mp4","uploaded_at":"2025-06-01T12:00:00Z",'
+        '"comments":[],"reactions":[],"components":["clip.mp4"]}'
+    )
+
+    output = tmp_path / "site"
+    render_timeline(tmp_path, output)
+    index = (output / "index.html").read_text()
+
+    assert 'controls preload="metadata"' not in index
+    assert 'data-media-open' in index
+    assert "dialogPreview.innerHTML = ''" in index
+    assert "pause();" in index
+    assert "removeAttribute('src')" in index
+    assert "`<video controls autoplay src=\"${playback}\"" in index
+
+
+def test_video_card_uses_available_poster_preview(tmp_path: Path):
+    album = tmp_path / "albums" / "baby"
+    snapshot = album / "snapshots" / "2026-12-21T00-00-00Z"
+    snapshot.mkdir(parents=True)
+    (snapshot / "clip.mp4").write_bytes(b"video")
+    (snapshot / "clip.jpg").write_bytes(b"poster")
+    (snapshot / "manifest.json").write_text(
+        '{"album_id":"baby","album_name":"Baby","run_id":"2026-12-21T00-00-00Z","media_count":1,"removals":[]}'
+    )
+    (snapshot / "clip.mp4.json").write_text(
+        '{"id":"clip.mp4","filename":"clip.mp4","uploaded_at":"2025-06-01T12:00:00Z",'
+        '"comments":[],"reactions":[],"components":["clip.mp4","clip.jpg"]}'
+    )
+
+    output = tmp_path / "site"
+    render_timeline(tmp_path, output)
+    index = (output / "index.html").read_text()
+
+    assert 'alt="Video preview"' in index
+    assert "clip.jpg" in index
+
+
+def test_video_card_uses_metadata_preview_when_no_poster(tmp_path: Path):
+    album = tmp_path / "albums" / "baby"
+    snapshot = album / "snapshots" / "2026-12-21T00-00-00Z"
+    snapshot.mkdir(parents=True)
+    (snapshot / "clip.mp4").write_bytes(b"video")
+    (snapshot / "manifest.json").write_text(
+        '{"album_id":"baby","album_name":"Baby","run_id":"2026-12-21T00-00-00Z","media_count":1,"removals":[]}'
+    )
+    (snapshot / "clip.mp4.json").write_text(
+        '{"id":"clip.mp4","filename":"clip.mp4","uploaded_at":"2025-06-01T12:00:00Z",'
+        '"comments":[],"reactions":[],"components":["clip.mp4"]}'
+    )
+
+    output = tmp_path / "site"
+    render_timeline(tmp_path, output)
+    index = (output / "index.html").read_text()
+
+    assert '<video muted preload="metadata"' in index
+    assert 'src="../albums/' in index
+    assert 'controls' not in index.split('<div class="gallery"', 1)[1].split("</div>", 1)[0]
+
+
+def test_renderer_links_raw_dng_media(tmp_path: Path):
+    album = tmp_path / "albums" / "baby"
+    snapshot = album / "snapshots" / "2026-12-21T02-00-00Z"
+    snapshot.mkdir(parents=True)
+    (snapshot / "IMG_8615.DNG").write_bytes(b"dng")
+    (snapshot / "manifest.json").write_text(
+        '{"album_id":"baby","album_name":"Baby","run_id":"2026-12-21T02-00-00Z","media_count":1,"removals":[]}'
+    )
+    (snapshot / "IMG_8615.DNG.json").write_text(
+        '{"id":"IMG_8615.DNG","filename":"IMG_8615.DNG","uploaded_at":"2025-06-01T12:00:00Z",'
+        '"comments":[],"reactions":[],"components":["IMG_8615.DNG"]}'
+    )
+
+    output = tmp_path / "site"
+    render_timeline(tmp_path, output)
+
+    index = (output / "index.html").read_text()
+    assert "Download RAW: IMG_8615.DNG" in index
+    assert 'data-media="raw"' in index
+    assert 'id="mediaDialog"' in index
+    assert "EXIF" in index
+
+
+def test_rendered_media_urls_include_snapshot_cache_token(tmp_path: Path):
+    album = tmp_path / "albums" / "baby"
+    snapshot = album / "snapshots" / "2026-12-21T06-00-00Z"
+    snapshot.mkdir(parents=True)
+    (snapshot / "IMG_9081.MOV").write_bytes(b"mov")
+    (snapshot / "IMG_9081.browser.mp4").write_bytes(b"mp4")
+    (snapshot / "IMG_9081.preview.jpg").write_bytes(b"jpg")
+    (snapshot / "manifest.json").write_text(
+        '{"album_id":"baby","album_name":"Baby","run_id":"2026-12-21T06-00-00Z","media_count":1,"removals":[]}'
+    )
+    (snapshot / "IMG_9081.MOV.json").write_text(
+        '{"id":"IMG_9081.MOV","filename":"IMG_9081.MOV","uploaded_at":"2024-09-29T09:05:01Z",'
+        '"browser":"IMG_9081.browser.mp4","preview":"IMG_9081.preview.jpg",'
+        '"components":["IMG_9081.MOV"],"comments":[],"reactions":[]}'
+    )
+
+    output = tmp_path / "site"
+    render_timeline(tmp_path, output)
+    index = (output / "index.html").read_text()
+
+    assert "?v=2026-12-21T06-00-00Z" in index
+    assert 'data-extension="mov"' in index
+
+
+def test_renderer_uses_text_nodes_for_exif_dialog(tmp_path: Path):
+    album = tmp_path / "albums" / "baby"
+    snapshot = album / "snapshots" / "2026-12-21T07-00-00Z"
+    snapshot.mkdir(parents=True)
+    (snapshot / "photo.jpg").write_bytes(b"jpg")
+    (snapshot / "manifest.json").write_text(
+        '{"album_id":"baby","album_name":"Baby","run_id":"2026-12-21T07-00-00Z","media_count":1,"removals":[]}'
+    )
+    (snapshot / "photo.jpg.json").write_text(
+        '{"id":"photo","filename":"photo.jpg","uploaded_at":"2025-06-01T12:00:00Z",'
+        '"exif":{"EXIF:Make":"<img src=x onerror=alert(1)>"},"components":["photo.jpg"]}'
+    )
+
+    output = tmp_path / "site"
+    render_timeline(tmp_path, output)
+    index = (output / "index.html").read_text()
+
+    assert "dialogDetails.replaceChildren()" in index
+    assert "description.textContent = String(value)" in index
+    assert "dialogDetails.innerHTML = '<h3>EXIF</h3>'" not in index

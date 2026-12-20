@@ -1,0 +1,18 @@
+[project]
+name = "apple-share-album-backup"
+version = "0.1.0"
+description = "Read-only backup and static timeline viewer for Apple Shared Albums"
+requires-python = ">=3.12"
+dependencies = [
+    "osxphotos==0.78.3",
+]
+
+[project.optional-dependencies]
+test = ["pytest==9.2.0"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+pythonpath = ["src"]
+
+[project.scripts]
+apple-share-album-backup = "apple_share_album_backup.cli:main"

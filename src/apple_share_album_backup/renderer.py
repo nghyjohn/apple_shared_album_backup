@@ -1,0 +1,542 @@
+import html
+import json
+import os
+from pathlib import Path
+from urllib.parse import quote
+
+
+VIDEO_EXTENSIONS = {".mov", ".mp4", ".m4v", ".avi"}
+RAW_EXTENSIONS = {".dng", ".cr2", ".cr3", ".nef", ".arw", ".rw2", ".orf", ".raf"}
+
+
+def _relative_media_path(media_path: Path, page_path: Path) -> str:
+    relative = os.path.relpath(media_path, start=page_path.parent)
+    return quote(relative.replace(os.sep, "/"))
+
+
+def _cache_busted_media_path(media_path: Path, page_path: Path, snapshot_dir: Path) -> str:
+    return _relative_media_path(media_path, page_path) + "?v=" + quote(snapshot_dir.name)
+
+
+def _render_cards(
+    snapshot_dir: Path,
+    page_path: Path,
+    album_id: str = "",
+    album_name: str = "",
+) -> str:
+    dated_cards = []
+    sidecars = sorted(
+        path for path in snapshot_dir.glob("*.json")
+        if path.name != "manifest.json"
+    )
+    for sidecar in sidecars:
+        item = json.loads(sidecar.read_text(encoding="utf-8"))
+        filename = item.get("filename")
+        components = item.get("components") or ([filename] if filename else [])
+        media_name = filename
+        if not media_name or not (snapshot_dir / media_name).is_file():
+            media_name = next(
+                (
+                    name for name in components
+                    if (snapshot_dir / name).is_file()
+                ),
+                components[0] if components else filename,
+            )
+        if not media_name:
+            continue
+        media_path = snapshot_dir / media_name
+        if not media_path.is_file():
+            continue
+
+        cache_token = snapshot_dir.name
+        src = _cache_busted_media_path(media_path, page_path, snapshot_dir)
+        is_video = media_path.suffix.lower() in VIDEO_EXTENSIONS
+        is_raw = media_path.suffix.lower() in RAW_EXTENSIONS
+        browser_name = item.get("browser") or ""
+        browser_path = snapshot_dir / browser_name if browser_name else None
+        playback_src = (
+            _cache_busted_media_path(browser_path, page_path, snapshot_dir)
+            if browser_path and browser_path.is_file()
+            else src
+        )
+        preview_name = item.get("preview") or ""
+        preview_path = snapshot_dir / preview_name if preview_name else None
+        preview_src = (
+            _cache_busted_media_path(preview_path, page_path, snapshot_dir)
+            if preview_path and preview_path.is_file()
+            else src
+        )
+        if is_video:
+            poster_candidates = [
+                name
+                for name in ([preview_name] + components)
+                if (snapshot_dir / name).is_file()
+                and (snapshot_dir / name).suffix.lower() in {".jpg", ".jpeg", ".png", ".heic", ".heif"}
+            ]
+            poster_name = poster_candidates[0] if poster_candidates else ""
+            poster_src = (
+                _cache_busted_media_path(snapshot_dir / poster_name, page_path, snapshot_dir)
+                if poster_name
+                else ""
+            )
+            media_html = (
+                (
+                    '<div class="video-preview" '
+                    'style="position:relative;width:100%;aspect-ratio:4/3;background:#111">'
+                    f'<img src="{poster_src}" loading="lazy" alt="Video preview" '
+                    'style="width:100%;height:100%;object-fit:cover">'
+                    '<span class="video-play" aria-hidden="true" '
+                    'style="position:absolute;right:10px;bottom:10px;width:32px;height:32px;'
+                    'border-radius:50%;background:rgba(0,0,0,.72);color:white;'
+                    'display:flex;align-items:center;justify-content:center;padding-left:2px;font-size:16px">▶</span>'
+                    '</div>'
+                )
+                if poster_src
+                else (
+                    '<div class="video-preview" '
+                    'style="position:relative;width:100%;aspect-ratio:4/3;background:#111">'
+                    f'<video muted preload="metadata" src="{src}" '
+                    'style="width:100%;height:100%;object-fit:cover"></video>'
+                    '<span class="video-play" aria-hidden="true" '
+                    'style="position:absolute;right:10px;bottom:10px;width:32px;height:32px;'
+                    'border-radius:50%;background:rgba(0,0,0,.72);color:white;'
+                    'display:flex;align-items:center;justify-content:center;padding-left:2px;font-size:16px">▶</span>'
+                    '</div>'
+                )
+            )
+            media_kind = "video"
+        elif is_raw:
+            preview_element = (
+                f'<img src="{preview_src}" loading="lazy" alt="" '
+                'style="width:100%;aspect-ratio:4/3;object-fit:cover">'
+                if preview_name
+                else f'Download RAW: {html.escape(media_path.name)}'
+            )
+            media_html = (
+                f'<div class="raw-media">{preview_element}</div>'
+            )
+            media_kind = "raw"
+        else:
+            if preview_name and preview_path and preview_path.is_file():
+                media_html = (
+                    f'<img src="{preview_src}" loading="lazy" alt="" '
+                    'style="width:100%;aspect-ratio:4/3;object-fit:cover">'
+                )
+            else:
+                media_html = (
+                    f'<img src="{src}" loading="lazy" alt="" '
+                    'style="width:100%;aspect-ratio:4/3;object-fit:cover">'
+                )
+            media_kind = "image"
+
+        description = str(item.get("description") or "")
+        caption = f'<div class="caption">{html.escape(description)}</div>' if description else ""
+        filename_html = f'<div class="filename">{html.escape(media_name)}</div>'
+
+        comments = item.get("comments") or []
+        comments_html = ""
+        search_parts = [description, str(item.get("id") or ""), str(media_name), str(filename)]
+        if comments:
+            rows = []
+            for comment in comments:
+                author = str(comment.get("user_name") or comment.get("author") or "")
+                text = str(comment.get("text") or comment.get("comment") or "")
+                search_parts.extend([author, text])
+                author_html = f'<span class="author">{html.escape(author)}:</span> ' if author else ""
+                rows.append(f'<div class="comment-item">{author_html}{html.escape(text)}</div>')
+            comments_html = (
+                '<div class="comments"><div class="comments-title">Comments</div>'
+                + "".join(rows)
+                + "</div>"
+            )
+
+        reactions = item.get("reactions") or item.get("likes") or []
+        likers = []
+        for reaction in reactions:
+            if isinstance(reaction, dict):
+                name = reaction.get("user_name") or reaction.get("name") or reaction.get("author")
+                if name:
+                    likers.append(str(name))
+            elif reaction:
+                likers.append(str(reaction))
+        search_parts.extend(likers)
+        likes_html = ""
+        if likers:
+            likes_html = (
+                '<div class="likes">Liked by '
+                + html.escape("、".join(likers))
+                + "</div>"
+            )
+
+        uploaded_at = str(item.get("uploaded_at") or "")
+        year = uploaded_at[:4] if len(uploaded_at) >= 4 and uploaded_at[:4].isdigit() else "Unknown"
+        search_text = " ".join(search_parts).lower()
+        exif = item.get("exif") or {}
+        extension = media_path.suffix.lower().lstrip(".") or "unknown"
+        dated_cards.append((
+            uploaded_at,
+            '<article class="card"'
+            + f' data-album="{html.escape(album_name)}"'
+            + f' data-year="{html.escape(year)}"'
+            + f' data-media="{media_kind}"'
+            + f' data-extension="{html.escape(extension)}"'
+            + f' data-search="{html.escape(search_text, quote=True)}"'
+            + f' data-timestamp="{html.escape(uploaded_at)}"'
+            + f' data-source="{src}"'
+            + f' data-playback="{playback_src}"'
+            + f' data-preview="{preview_src}"'
+            + f' data-exif="{html.escape(json.dumps(exif, ensure_ascii=False), quote=True)}">'
+            + f'<button class="media-open" type="button" data-media-open>'
+            + media_html
+            + "</button>"
+            + '<div class="info">'
+            + filename_html
+            + f'<div class="date">{html.escape(uploaded_at)}</div>'
+            + caption
+            + likes_html
+            + comments_html
+            + "</div></article>"
+        ))
+    dated_cards.sort(key=lambda entry: entry[0], reverse=True)
+    return "".join(card for _, card in dated_cards)
+
+
+def _page(title: str, cards: str, controls: bool = False, back_link: bool = False) -> str:
+    toolbar = ""
+    if controls:
+        toolbar = """
+<div class="toolbar">
+  <select id="albumFilter" aria-label="Album"><option value="all">All albums</option></select>
+  <select id="yearFilter" aria-label="Year"><option value="all">All years</option></select>
+  <select id="extensionFilter" aria-label="Media extension"><option value="all">All extensions</option></select>
+  <input id="searchInput" type="search" placeholder="Search filenames, comments or captions" aria-label="Search">
+  <select id="pageSize" aria-label="Items per page">
+    <option value="100">100 per page</option>
+    <option value="200">200 per page</option>
+    <option value="500">500 per page</option>
+    <option value="all">All</option>
+  </select>
+  <button id="themeToggle" type="button" aria-label="Toggle light or dark mode">Dark mode</button>
+</div>
+<div id="resultCount" class="result-count"></div>
+<div id="pagination" class="pagination"></div>
+"""
+
+    script = ""
+    script = """
+<script>
+const mediaDialog = document.getElementById('mediaDialog');
+const dialogPreview = document.getElementById('dialogPreview');
+const dialogDetails = document.getElementById('dialogDetails');
+const dialogDownload = document.getElementById('dialogDownload');
+
+mediaDialog.addEventListener('click', event => {
+  if (event.target === mediaDialog) mediaDialog.close();
+});
+
+function clearDialogMedia() {
+  dialogPreview.querySelectorAll('video,img').forEach(media => {
+    if (media.tagName === 'VIDEO') {
+      media.pause();
+      media.removeAttribute('src');
+      media.load();
+    } else {
+      media.removeAttribute('src');
+    }
+  });
+  dialogPreview.innerHTML = '';
+  dialogDownload.removeAttribute('href');
+  dialogDownload.textContent = '';
+}
+
+mediaDialog.addEventListener('close', clearDialogMedia);
+mediaDialog.addEventListener('cancel', clearDialogMedia);
+
+document.querySelectorAll('[data-media-open]').forEach(button => {
+  button.addEventListener('click', () => {
+    const card = button.closest('.card');
+    const source = card.dataset.source;
+    const playback = card.dataset.playback || source;
+    const preview = card.dataset.preview;
+    const kind = card.dataset.media;
+    dialogPreview.innerHTML = '';
+    if (kind === 'video') {
+      dialogPreview.innerHTML = `<video controls autoplay src="${playback}" poster="${preview}" style="width:100%;max-height:75vh;object-fit:contain"></video>`;
+    } else if (preview) {
+      dialogPreview.innerHTML = `<img src="${preview}" alt="" style="width:100%;max-height:75vh;object-fit:contain">`;
+    }
+    dialogDownload.href = source;
+    dialogDownload.textContent = kind === 'raw' ? 'Download original RAW' : 'Open/download original';
+    let exif = {};
+    try { exif = JSON.parse(card.dataset.exif || '{}'); } catch (_) {}
+    const entries = Object.entries(exif).filter(([,value]) => value !== null && value !== '');
+    dialogDetails.replaceChildren();
+    const exifTitle = document.createElement('h3');
+    exifTitle.textContent = 'EXIF';
+    dialogDetails.appendChild(exifTitle);
+    if (entries.length) {
+      const exifList = document.createElement('dl');
+      entries.forEach(([key,value]) => {
+        const term = document.createElement('dt');
+        term.textContent = key.replace(/^([A-Z]+:)/,'');
+        const description = document.createElement('dd');
+        description.textContent = String(value);
+        exifList.append(term, description);
+      });
+      dialogDetails.appendChild(exifList);
+    } else {
+      const empty = document.createElement('p');
+      empty.textContent = 'No EXIF metadata exported.';
+      dialogDetails.appendChild(empty);
+    }
+    if (typeof mediaDialog.showModal === 'function') mediaDialog.showModal();
+  });
+});
+</script>
+"""
+    if controls:
+        script += """
+<script>
+const gallery = document.querySelector('.gallery');
+let allCards = Array.from(gallery.querySelectorAll('.card'));
+let currentPage = 1;
+let filteredCards = allCards.slice();
+
+const albumFilter = document.getElementById('albumFilter');
+const yearFilter = document.getElementById('yearFilter');
+const extensionFilter = document.getElementById('extensionFilter');
+const searchInput = document.getElementById('searchInput');
+const pageSize = document.getElementById('pageSize');
+const themeToggle = document.getElementById('themeToggle');
+
+function populateFilters() {
+  const albums = [...new Set(allCards.map(card => card.dataset.album))].sort();
+  const years = [...new Set(allCards.map(card => card.dataset.year))].sort().reverse();
+  const extensions = [...new Set(allCards.map(card => card.dataset.extension))].sort();
+  for (const album of albums) {
+    albumFilter.add(new Option(album, album));
+  }
+  for (const year of years) {
+    yearFilter.add(new Option(year, year));
+  }
+  for (const extension of extensions) {
+    extensionFilter.add(new Option(extension.toUpperCase(), extension));
+  }
+}
+
+function applyFilters() {
+  const album = albumFilter.value;
+  const year = yearFilter.value;
+  const extension = extensionFilter.value;
+  const query = searchInput.value.trim().toLowerCase().normalize();
+  filteredCards = allCards.filter(card => {
+    return (album === 'all' || card.dataset.album === album)
+      && (year === 'all' || card.dataset.year === year)
+      && (extension === 'all' || card.dataset.extension === extension)
+      && (!query || card.dataset.search.includes(query));
+  });
+  currentPage = 1;
+  renderPage();
+}
+
+function renderPagination(totalPages) {
+  const pagination = document.getElementById('pagination');
+  pagination.innerHTML = `
+    <button id="previousPage" class="page-button" type="button" ${currentPage === 1 ? 'disabled' : ''}>Previous</button>
+    <label for="pageJump">Page</label>
+    <input id="pageJump" class="page-jump" type="number" min="1" max="${totalPages}" value="${currentPage}">
+    <span>of ${totalPages}</span>
+    <button id="nextPage" class="page-button" type="button" ${currentPage >= totalPages ? 'disabled' : ''}>Next</button>
+  `;
+  document.getElementById('previousPage').addEventListener('click', () => {
+    currentPage = Math.max(1, currentPage - 1);
+    renderPage();
+  });
+  document.getElementById('nextPage').addEventListener('click', () => {
+    currentPage = Math.min(totalPages, currentPage + 1);
+    renderPage();
+  });
+  document.getElementById('pageJump').addEventListener('change', event => {
+    const requested = Number(event.target.value);
+    if (!Number.isFinite(requested)) return;
+    currentPage = Math.min(totalPages, Math.max(1, Math.round(requested)));
+    renderPage();
+  });
+  document.getElementById('pageJump').addEventListener('keydown', event => {
+    if (event.key === 'Enter') event.target.blur();
+  });
+}
+
+function renderPage() {
+  gallery.replaceChildren();
+  const size = pageSize.value === 'all' ? filteredCards.length : Number(pageSize.value);
+  const totalPages = size > 0 ? Math.ceil(filteredCards.length / size) : 1;
+  if (currentPage > totalPages) currentPage = totalPages;
+  const start = (currentPage - 1) * (size || 1);
+  const visible = size > 0 ? filteredCards.slice(start, start + size) : [];
+  gallery.append(...visible);
+  document.getElementById('resultCount').textContent =
+    `${filteredCards.length} item${filteredCards.length === 1 ? '' : 's'}`;
+  renderPagination(totalPages);
+}
+
+function setTheme(theme) {
+  document.body.dataset.theme = theme;
+  localStorage.setItem('theme', theme);
+  themeToggle.textContent = theme === 'dark' ? 'Light mode' : 'Dark mode';
+}
+
+populateFilters();
+albumFilter.addEventListener('change', applyFilters);
+yearFilter.addEventListener('change', applyFilters);
+extensionFilter.addEventListener('change', applyFilters);
+searchInput.addEventListener('input', applyFilters);
+pageSize.addEventListener('change', applyFilters);
+themeToggle.addEventListener('click', () => {
+  setTheme(document.body.dataset.theme === 'dark' ? 'light' : 'dark');
+});
+setTheme(localStorage.getItem('theme') || 'light');
+applyFilters();
+</script>
+"""
+
+    return f"""<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Cache-Control" content="no-store, no-cache, must-revalidate">
+<title>{html.escape(title)}</title>
+<style>
+:root {{ color-scheme: light }}
+body {{ font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif; margin: 0; background: #f5f5f7; color: #1d1d1f }}
+body[data-theme="dark"] {{ color-scheme: dark; background: #111; color: #f5f5f7 }}
+.header {{ text-align: center; padding: 24px 16px 8px }}
+.toolbar {{ display: flex; flex-wrap: wrap; justify-content: center; gap: 8px; padding: 12px 20px }}
+.toolbar select,.toolbar input,.toolbar button,.page-button {{ border: 1px solid #d2d2d7; border-radius: 8px; background: white; color: inherit; padding: 8px 10px }}
+body[data-theme="dark"] .toolbar select,body[data-theme="dark"] .toolbar input,body[data-theme="dark"] .toolbar button,body[data-theme="dark"] .page-button {{ background: #222; border-color: #444 }}
+#searchInput {{ min-width: 220px }}
+.result-count {{ text-align: center; color: #86868b }}
+.pagination {{ display:flex; flex-wrap:wrap; justify-content:center; gap:6px; padding:12px }}
+.pagination label {{ align-self:center }}
+.page-jump {{ width:72px; border:1px solid #d2d2d7; border-radius:8px; padding:8px; background:white; color:inherit }}
+body[data-theme="dark"] .page-jump {{ background:#222; border-color:#444 }}
+.page-button.active {{ background:#0071e3 !important; color:white }}
+.gallery {{ display: grid; grid-template-columns: repeat(auto-fill, minmax(300px, 1fr)); gap: 20px; max-width: 1400px; margin: 20px auto; padding: 0 20px }}
+.card {{ background: white; border-radius: 12px; overflow: hidden; box-shadow: 0 4px 12px rgba(0,0,0,.08) }}
+body[data-theme="dark"] .card {{ background: #1d1d1f }}
+.info {{ padding: 16px; display: flex; flex-direction: column; gap: 8px }}
+.date {{ color: #86868b; font-size: .82em }}
+.caption {{ font-weight: 600; line-height: 1.4 }}
+.filename {{ font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size:.78em; color:#86868b; overflow-wrap:anywhere }}
+.likes {{ color: #e0245e; background: #fef2f5; border-radius: 6px; padding: 6px 10px; font-size: .85em }}
+.comments {{ background: #f5f5f7; border-radius: 8px; padding: 10px 12px; font-size: .85em }}
+body[data-theme="dark"] .comments {{ background: #2c2c2e }}
+.comments-title {{ font-weight: bold; color: #86868b; margin-bottom: 6px }}
+.comment-item {{ margin-bottom: 6px }}
+.author {{ color: #0071e3; font-weight: bold }}
+.snapshot-link {{ text-align: center; padding-bottom: 8px }}
+.media-open {{ display:block; width:100%; border:0; padding:0; background:transparent; cursor:pointer }}
+.raw-media {{ min-height:260px; display:flex; align-items:center; justify-content:center; background:#ddd }}
+body[data-theme="dark"] .raw-media {{ background:#2c2c2e }}
+dialog {{ width:min(1100px, 92vw); max-height:92vh; border:0; border-radius:12px; padding:0; background:white; color:#1d1d1f }}
+dialog::backdrop {{ background:rgba(0,0,0,.75) }}
+body[data-theme="dark"] dialog {{ background:#1d1d1f; color:#f5f5f7 }}
+.dialog-grid {{ display:grid; grid-template-columns:minmax(0,2fr) minmax(260px,1fr); max-height:92vh }}
+.dialog-media {{ min-height:300px; display:flex; align-items:center; justify-content:center; background:#111; padding:12px }}
+.dialog-details {{ overflow:auto; padding:16px 20px; max-height:92vh }}
+.dialog-details dt {{ font-weight:bold; margin-top:8px }}
+.dialog-details dd {{ margin-left:0; overflow-wrap:anywhere }}
+.dialog-actions {{ display:flex; justify-content:flex-end; gap:8px; padding:12px 20px; border-top:1px solid #ddd }}
+@media (max-width:800px) {{ .dialog-grid {{ grid-template-columns:1fr }} }}
+</style>
+</head>
+<body>
+<div class="header"><h1>{html.escape(title)}</h1></div>
+{toolbar}
+<div class="snapshot-link">{'<a href="../index.html">Latest timeline</a>' if back_link else ''}</div>
+<div class="gallery">{cards}</div>
+<dialog id="mediaDialog">
+  <div class="dialog-grid">
+    <div id="dialogPreview" class="dialog-media"></div>
+    <div>
+      <div id="dialogDetails" class="dialog-details"></div>
+      <div class="dialog-actions">
+        <a id="dialogDownload" href="#" target="_blank" rel="noopener">Open original</a>
+        <button type="button" onclick="document.getElementById('mediaDialog').close(); clearDialogMedia()">Close</button>
+      </div>
+    </div>
+  </div>
+</dialog>
+{script}
+</body>
+</html>"""
+
+
+def render_timeline(backup_root: Path | str, output_root: Path | str) -> None:
+    backup_root = Path(backup_root)
+    output_root = Path(output_root)
+    history_root = output_root / "history"
+    history_root.mkdir(parents=True, exist_ok=True)
+
+    albums_root = backup_root / "albums"
+    index_cards = []
+    index_title = "Shared Album Timeline"
+    first_album_name = ""
+    if albums_root.is_dir():
+        for album_dir in sorted(albums_root.iterdir()):
+            snapshots_dir = album_dir / "snapshots"
+            if not snapshots_dir.is_dir():
+                continue
+
+            snapshot_dirs = sorted(
+                (path for path in snapshots_dir.iterdir() if path.is_dir()),
+                key=lambda path: path.name,
+                reverse=True,
+            )
+            latest_dir = None
+            for snapshot_dir in snapshot_dirs:
+                manifest_path = snapshot_dir / "manifest.json"
+                if not manifest_path.is_file():
+                    continue
+                manifest = json.loads(manifest_path.read_text(encoding="utf-8"))
+                album_name = str(manifest["album_name"])
+                album_id = str(manifest["album_id"])
+                run_id = str(manifest["run_id"])
+
+                history_page = history_root / f"{run_id}.html"
+                cards = _render_cards(
+                    snapshot_dir,
+                    history_page,
+                    album_id,
+                    album_name,
+                )
+                history_page.write_text(
+                    _page(album_name, cards, controls=False, back_link=True),
+                    encoding="utf-8",
+                )
+
+                if latest_dir is None:
+                    latest_dir = snapshot_dir
+                    latest_manifest = manifest
+
+            if latest_dir is not None:
+                album_name = str(latest_manifest["album_name"])
+                album_id = str(latest_manifest["album_id"])
+                latest_cards = _render_cards(
+                    latest_dir,
+                    output_root / "index.html",
+                    album_id,
+                    album_name,
+                )
+                index_cards.append(latest_cards)
+                if not first_album_name:
+                    first_album_name = album_name
+
+    if len(index_cards) == 1:
+        index_title = first_album_name
+
+    (output_root / "index.html").write_text(
+        _page(index_title, "".join(index_cards), controls=True),
+        encoding="utf-8",
+    )
