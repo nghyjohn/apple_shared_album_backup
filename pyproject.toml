@@ -3,6 +3,7 @@ name = "apple-share-album-backup"
 version = "0.1.0"
 description = "Read-only backup and static timeline viewer for Apple Shared Albums"
 requires-python = ">=3.12"
+license = "MIT"
 dependencies = [
     "osxphotos==0.78.3",
 ]

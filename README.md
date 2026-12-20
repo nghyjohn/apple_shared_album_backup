@@ -162,3 +162,7 @@ Open `site/history/<run-id>.html` to view one older snapshot.
 The program does not receive or store Apple credentials.
 
 It does not upload, delete, edit, like, comment on, or change anything in iCloud or macOS Photos.
+
+## License
+
+This project is licensed under the [MIT License](LICENSE).
