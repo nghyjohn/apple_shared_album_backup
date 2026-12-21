@@ -2,7 +2,9 @@
 
 Apple Shared Album Backup saves copies of a macOS Shared Album on your Mac.
 
-It downloads the album media, keeps comments and likes, and creates a local web page that looks like a photo timeline. It does not use or store an iCloud password.
+This macOS iCloud Photos Shared Album backup tool downloads photos and videos, preserves comments and likes, keeps timestamped local snapshots, and creates a searchable static HTML photo timeline.
+
+Use it to back up an Apple iCloud Shared Album locally. It supports HEIC, RAW, JPG, PNG, MOV, AVI, MP4, Live Photos, EXIF metadata, comments, likes, snapshots, and browser previews. It does not use or store an iCloud password.
 
 ## Sample
 
