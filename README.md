@@ -8,12 +8,12 @@ Use it to back up an Apple iCloud Shared Album locally. It supports HEIC, RAW, J
 
 ## Features at a glance
 
-- **Keeps comments and likes:** Saves Shared Album comments and reactions with the matching media.
-- **No Apple password in Python:** Uses macOS Photos and `osxphotos` locally instead of asking Python to log in to iCloud.
-- **Safe and read-only:** Downloads and copies local files only; it does not edit, delete, upload, or change Shared Album content.
-- **Easy to browse:** Creates a searchable, offline static HTML timeline.
-- **Preserves media and details:** Keeps exported photos, videos, Live Photo components, HEIC/RAW files, and available EXIF metadata.
-- **Tracks dated snapshots:** Creates timestamped backup runs and records media removals so earlier snapshots remain available.
+- **Comments and likes** — Keeps reactions and messages with the matching media.
+- **No Apple password** — Uses macOS Photos and `osxphotos` locally; Python never logs in to iCloud.
+- **Read-only backup** — Downloads copies only and never changes Shared Album content.
+- **Offline timeline** — Creates a searchable HTML gallery that works locally.
+- **Original media and details** — Keeps photos, videos, Live Photo components, HEIC/RAW files, and available EXIF metadata.
+- **Dated snapshots** — Keeps timestamped backup runs and records removed media.
 
 ## Sample
 
