@@ -18,9 +18,11 @@ Use it to back up an Apple iCloud Shared Album locally. It supports HEIC, RAW, J
 
 ## Sample
 
-![Synthetic sample of the timeline](docs/sample-timeline.svg)
+![Synthetic sample of the timeline (Light theme)](docs/sample-timeline.svg)
 
-This image is only a sample. It shows placeholder media and fake text. It does not show any real photo, person, comment, or reaction.
+This image is only a sample (shown in the **Light** theme). It shows placeholder media and fake text. It does not show any real photo, person, comment, or reaction.
+
+See previews of all built-in offline themes (**Light**, **Dark**, **Cyberpunk 2077**, and **Evangelion**) in [Theme Previews](docs/THEMES.md).
 
 ## What it does
 
@@ -33,13 +35,13 @@ This image is only a sample. It shows placeholder media and fake text. It does n
 
 ## What the timeline can do
 
-- Filter by album, year, and file type.
+- Compact single-line top bar that reserves screen space for browsing photos and videos.
+- Multi-select cascading filters for **Albums**, **Years**, and **Types** (selecting albums automatically narrows available years and file types).
 - Search by filename, description, comment, or liker.
-- Show 100, 200, 500, or all items per page.
-- Use light or dark mode.
-- Open photos and videos in a dialog.
-- Show exported EXIF data.
-- Download the original file.
+- Show 100, 200, 500, or all items per page, with a fixed bottom navigation dock for page jumping and **↑ Top**.
+- Collapsible **History** popover to jump to earlier album snapshots.
+- Offline **Theme** dropdown defaulting to **Auto (System)** with **Light**, **Dark**, **Cyberpunk 2077**, and **Evangelion** modes ([see all theme previews](docs/THEMES.md)).
+- Open photos and videos in a lightbox dialog, inspect exported EXIF data, and download the original file.
 
 ## How it works
 
