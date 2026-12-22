@@ -1,3 +1,6 @@
+# Copyright (c) 2026 John Ng (nghyjohn)
+# SPDX-License-Identifier: MIT
+
 import hashlib
 import json
 import re

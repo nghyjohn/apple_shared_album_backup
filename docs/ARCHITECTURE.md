@@ -146,7 +146,7 @@ By default, all files live inside the working root directory (configurable via `
 | [`src/apple_share_album_backup/osxphotos_metadata_template.py`](../src/apple_share_album_backup/osxphotos_metadata_template.py) | Packaged template function hooked via `--description-template` to serialize each photo's description, comments, and likes into `<osxphotos-metadata>...</osxphotos-metadata>` inside the `osxphotos` JSON sidecar. (Re-exported by [`scripts/osxphotos_metadata_template.py`](../scripts/osxphotos_metadata_template.py) for backward compatibility.) |
 | [`src/apple_share_album_backup/icloud.py`](../src/apple_share_album_backup/icloud.py) | Defines `ReadOnlyExportSource` and `MacPhotosExportAdapter`, which validates exported directories and enumerates non-hidden media files without accessing iCloud. |
 | [`src/apple_share_album_backup/snapshot.py`](../src/apple_share_album_backup/snapshot.py) | Implements `SnapshotService` (`create`, `import_export`) and `generate_browser_video`: parses sidecars and EXIF, deduplicates original media into `media/` (with content versioning in `media/versions/`), caches `sips`/`ffmpeg` outputs (H.264 + AAC audio) in `derived/<sha256-16>/`, links Live Photo video posters to their paired photo previews, computes `removals`, and writes snapshot manifests/sidecars. |
-| [`src/apple_share_album_backup/renderer.py`](../src/apple_share_album_backup/renderer.py) | Generates self-contained static HTML pages (`site/index.html` and `site/history/<album-id>/<run-id>.html`) with relative cache-busted asset paths, snapshot history navigation, removal notices, filtering/search/pagination, theme toggle, modal lightbox, and EXIF inspection. |
+| [`src/apple_share_album_backup/renderer.py`](../src/apple_share_album_backup/renderer.py) | Generates self-contained static HTML pages (`site/index.html` and `site/history/<album-id>/<run-id>.html`) with relative cache-busted asset paths, a compact single-line top bar, cascading multi-select filters, snapshot history popover, removal notices, fixed bottom pagination / `↑ Top` dock, offline 4-theme dropdown (`Auto`, `Light`, `Dark`, `Cyberpunk 2077`, `Evangelion`), modal lightbox, and EXIF inspection. |
 
 ---
 
@@ -220,7 +220,12 @@ Includes all fields from the item's manifest entry plus:
 ```
 
 ### 5.5 Static Timeline Renderer
-- **Index vs History**: `render_timeline()` scans every album under `albums/`, writes one collision-free page per album snapshot at `site/history/<album-id>/<run-id>.html`, and combines the newest snapshot from each album into `site/index.html` with a collapsible **Snapshot history** panel, removal notices, interactive album/year/extension filters, full-text search (filename, caption, comments, likers), pagination (`100`/`200`/`500`/`All`), and light/dark mode (`localStorage`).
+- **Index vs History**: `render_timeline()` scans every album under `albums/`, writes one collision-free page per album snapshot at `site/history/<album-id>/<run-id>.html`, and combines the newest snapshot from each album into `site/index.html`.
+- **Compact layout & navigation**:
+  - Single-line top bar (`#topBar`, `z-index: 50`) combines the title, item counter, cascading multi-select filter popovers (`#albumFilter` → `#yearFilter` → `#extensionFilter`), search (`#searchInput`), page size (`#pageSize`), snapshot **History** popover (`#historyPanel`), and **Theme** dropdown (`#themeToggle`).
+  - Choosing one or more albums dynamically reduces the available years and counts in `#yearFilter` (and prunes stale selections); choosing albums/years similarly scopes `#extensionFilter`.
+  - Fixed floating bottom dock (`#bottomBar`) keeps pagination (`Prev`, `Page N of M`, `Next`) and an always-accessible `↑ Top` button pinned at the bottom of the viewport so users never need to scroll back up to change pages.
+- **Offline themes**: Four built-in pure-CSS themes (**Light**, **Dark**, **Cyberpunk 2077**, and **Evangelion**) with zero external assets (see [THEMES.md](THEMES.md)). Defaults to **Auto (System)** via CSS `@media (prefers-color-scheme: dark)` and a live JS `matchMedia` listener; manual selections persist in `localStorage['themePreference']`.
 - **Path & cache handling**: Asset URLs are computed relative to the generated HTML file (`../albums/...` for `index.html`, `../../../albums/...` for `history/<album-id>/<run-id>.html`), URL-encoded via `urllib.parse.quote`, and suffixed with `?v=<run-id>` to prevent stale browser caching.
 - **Video playback safety**: Gallery cards never autoplay; clicking a card opens `<dialog id="mediaDialog">`, creates a `<video>` or `<img>` element dynamically, and pauses/unloads media on `close` or `cancel`.
 
@@ -236,13 +241,13 @@ Includes all fields from the item's manifest entry plus:
   - `_resolve_snapshot_asset()` rejects absolute paths and verifies both lexical and symlink-resolved targets stay inside `albums/<album-id>/`.
 - **XSS & offline browser isolation**:
   - All HTML text and `data-*` attributes are escaped with `html.escape(..., quote=True)`.
-  - Dialog previews and EXIF metadata are built exclusively with DOM APIs (`document.createElement`, `.textContent`, `.replaceChildren()`) rather than `innerHTML`.
+  - All dynamic UI elements (dialog previews, EXIF inspector, pagination state, and multi-select filter options) are built exclusively with DOM APIs (`document.createElement`, `.textContent`, `.replaceChildren()`) with zero `innerHTML` assignments.
   - Generated pages include `<meta http-equiv="Content-Security-Policy" content="default-src 'none'; img-src 'self' file: data:; media-src 'self' file:; style-src 'unsafe-inline'; script-src 'unsafe-inline'">`, allowing local `file://` media while blocking all external network requests.
 - **Metadata delimiter safety**: `osxphotos_metadata_template.py` escapes `</` as `<\/` so comments containing `</osxphotos-metadata>` cannot truncate JSON parsing.
 
 ### Dependency & Operational Considerations
 - **`osxphotos` & ExifTool (`CVE-2026-151931`)**: `osxphotos <= 0.78.3` has an argument-injection advisory in `ExifTool.run_commands()`. This tool is **not exposed in normal operation** because it uses pure-Python `--sidecar json` and never passes `--exiftool` or `--fix-orientation`. Keep `--exiftool` disabled and upgrade `osxphotos` once a patched release is published.
-- **Full Disk Access (FDA)**: macOS requires FDA for the terminal running `osxphotos` to read the Photos SQLite database. Prefer granting FDA to a dedicated terminal rather than a general-purpose IDE, and revoke it when not needed.
+- **Full Disk Access (FDA)**: macOS requires FDA for the terminal running `osxphotos` to read the Photos SQLite database. Prefer granting FDA to a dedicated terminal rather than a general-purpose IDE, quit and reopen it after enabling FDA, and revoke it when not needed.
 - **Local data sensitivity**: `site/` and `albums/` store plaintext photos, comments, participant names, and EXIF (including GPS coordinates if present). Keep them on encrypted local storage and never commit them to version control (`albums/`, `site/`, and `albums.json` are gitignored).
 
 ---
@@ -263,8 +268,8 @@ The full test suite runs cross-platform (macOS and Linux; `ffmpeg` is used by th
 ```
 
 ### Test Suite Organization
-- [`tests/test_config.py`](../tests/test_config.py) — `albums.json` loading, additive `setup`, non-ASCII IDs, path-traversal rejection, interactive album discovery, multi-album `preflight` (`[WARN]` vs `[FAIL]`), and end-to-end `backup` / `backup --all`.
+- [`tests/test_config.py`](../tests/test_config.py) — `albums.json` loading, additive `setup`, non-ASCII IDs, path-traversal rejection, interactive album discovery, multi-album `preflight` (`[WARN]` vs `[FAIL]`), `--version`, and end-to-end `backup` / `backup --all`.
 - [`tests/test_read_only_adapter.py`](../tests/test_read_only_adapter.py) — `MacPhotosExportAdapter` validation, read-only `osxphotos` flags, `--report` parsing, and packaged metadata template path resolution.
 - [`tests/test_snapshot.py`](../tests/test_snapshot.py) — Sidecar/EXIF extraction, Live Photo pairing, RAW/HEIC handling, `ffmpeg` `-protocol_whitelist file` contract, cross-run media deduplication, derived MP4 reuse, removal tracking, and content versioning.
-- [`tests/test_renderer.py`](../tests/test_renderer.py) — Legacy and shared-media rendering, search/filter/pagination/theme controls, safe dialog DOM creation, CSP presence, and path-traversal/run-ID rejection.
+- [`tests/test_renderer.py`](../tests/test_renderer.py) — Legacy and shared-media rendering, single-line topbar, fixed bottom bar, cascading multi-select filters, offline theme dropdown (`Auto`/`Light`/`Dark`/`Cyberpunk 2077`/`Evangelion`), zero external dependencies, safe dialog DOM creation, CSP presence, and path-traversal/run-ID rejection.
 - [`tests/test_osxphotos_template.py`](../tests/test_osxphotos_template.py) — Metadata template rendering and `</osxphotos-metadata>` delimiter escaping.

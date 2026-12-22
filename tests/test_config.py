@@ -352,3 +352,18 @@ def test_config_rejects_path_traversal_album_id(tmp_path: Path):
         assert "album ID" in str(error)
     else:
         raise AssertionError("path traversal album ID must fail create_album_setup")
+
+
+def test_cli_version_flag_outputs_package_version(capsys):
+    from apple_share_album_backup import __version__
+
+    try:
+        main(["--version"])
+    except SystemExit as exc:
+        assert exc.code == 0
+    else:
+        raise AssertionError("--version must exit cleanly")
+
+    out = capsys.readouterr().out
+    assert f"apple-share-album-backup {__version__}" in out
+

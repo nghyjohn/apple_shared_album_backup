@@ -127,7 +127,7 @@ site/
 
 - macOS
 - Python 3.12 or newer
-- Full Disk Access for Terminal or VS Code
+- Full Disk Access for Terminal or VS Code (quit and reopen the app after enabling it so macOS applies the permission)
 - macOS Photos
 - `osxphotos`
 - `sips`, included with macOS
@@ -203,4 +203,4 @@ It does not upload, delete, edit, like, comment on, or change anything in iCloud
 
 ## License
 
-This project is licensed under the [MIT License](LICENSE).
+Copyright (c) 2026 John Ng (`nghyjohn`). Licensed under the [MIT License](LICENSE).

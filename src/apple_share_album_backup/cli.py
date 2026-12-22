@@ -1,9 +1,13 @@
+# Copyright (c) 2026 John Ng (nghyjohn)
+# SPDX-License-Identifier: MIT
+
 import argparse
 import json
 import shutil
 from datetime import datetime, timezone
 from pathlib import Path
 
+from . import __version__
 from .config import create_album_setup, load_albums
 from .macos import export_shared_album, list_shared_albums, parse_export_report
 from .renderer import render_timeline
@@ -47,6 +51,11 @@ def build_parser() -> argparse.ArgumentParser:
     parser = argparse.ArgumentParser(
         prog="apple-share-album-backup",
         description="Read-only Mac Photos Shared Album backup",
+    )
+    parser.add_argument(
+        "--version",
+        action="version",
+        version=f"%(prog)s {__version__}",
     )
     subparsers = parser.add_subparsers(dest="command", required=True)
 
