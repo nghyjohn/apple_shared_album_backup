@@ -367,6 +367,8 @@ const scrollTopBtn = document.getElementById('scrollTopBtn');
 const historyPanel = document.getElementById('historyPanel');
 
 const THEME_KEY = 'themePreference';
+const THEMES = ['light', 'dark', 'cyberpunk'];
+const THEME_LABELS = { light: '☀ Light', dark: '☾ Dark', cyberpunk: '⚡ CP2077' };
 const darkMediaQuery = window.matchMedia ? window.matchMedia('(prefers-color-scheme: dark)') : null;
 
 function getSystemTheme() {
@@ -374,22 +376,27 @@ function getSystemTheme() {
 }
 
 function applyTheme(theme) {
-  document.body.dataset.theme = theme;
-  if (themeToggle) themeToggle.textContent = theme === 'dark' ? '☀ Light' : '☾ Dark';
+  const resolved = THEMES.includes(theme) ? theme : getSystemTheme();
+  document.body.dataset.theme = resolved;
+  if (themeToggle) {
+    themeToggle.textContent = THEME_LABELS[resolved];
+    themeToggle.title = 'Switch theme (Light / Dark / Cyberpunk 2077)';
+  }
 }
 
 function syncThemeWithPreference() {
   let saved = null;
   try {
     const raw = localStorage.getItem(THEME_KEY);
-    if (raw === 'light' || raw === 'dark') saved = raw;
+    if (THEMES.includes(raw)) saved = raw;
   } catch (_) {}
   applyTheme(saved || getSystemTheme());
 }
 
 if (themeToggle) {
   themeToggle.addEventListener('click', () => {
-    const next = document.body.dataset.theme === 'dark' ? 'light' : 'dark';
+    const current = document.body.dataset.theme || getSystemTheme();
+    const next = THEMES[(THEMES.indexOf(current) + 1) % THEMES.length];
     try {
       if (next === getSystemTheme()) {
         localStorage.removeItem(THEME_KEY);
@@ -783,12 +790,43 @@ applyFilters();
   --raw-bg: linear-gradient(135deg, #e2e8f0, #cbd5e1);
 }}
 @media (prefers-color-scheme: dark) {{
-  body:not([data-theme="light"]) {{
+  body:not([data-theme="light"]):not([data-theme="cyberpunk"]) {{
 {dark_theme_vars}
   }}
 }}
 body[data-theme="dark"] {{
 {dark_theme_vars}
+}}
+body[data-theme="cyberpunk"] {{
+  color-scheme: dark;
+  --bg: #05060b;
+  --bg-glow-1: rgba(252, 238, 10, .10);
+  --bg-glow-2: rgba(255, 0, 60, .14);
+  --bg-glow-3: rgba(0, 240, 255, .10);
+  --surface: rgba(11, 13, 21, .88);
+  --surface-strong: rgba(12, 15, 24, .96);
+  --control-bg: rgba(252, 238, 10, .06);
+  --control-hover: rgba(252, 238, 10, .16);
+  --text: #f5f7ff;
+  --muted: #8b9bb4;
+  --border: rgba(252, 238, 10, .32);
+  --border-strong: rgba(0, 240, 255, .78);
+  --specular: rgba(252, 238, 10, .18);
+  --accent: #fcee0a;
+  --cyber: #00f0ff;
+  --cp-red: #ff003c;
+  --accent-soft: rgba(252, 238, 10, .14);
+  --focus-ring: rgba(0, 240, 255, .36);
+  --shadow-card: 0 10px 26px rgba(0, 0, 0, .68), 0 0 0 1px rgba(252, 238, 10, .18);
+  --shadow-hover: 0 16px 34px rgba(0, 0, 0, .78), 0 0 22px rgba(0, 240, 255, .28);
+  --shadow-dock: 0 14px 36px rgba(0, 0, 0, .80), 0 0 24px rgba(252, 238, 10, .20);
+  --comment-bg: rgba(0, 240, 255, .05);
+  --like-bg: rgba(255, 0, 60, .14);
+  --like-border: rgba(255, 0, 60, .50);
+  --like-text: #ff4d79;
+  --warn-bg: rgba(255, 0, 60, .14);
+  --warn-border: rgba(255, 0, 60, .55);
+  --raw-bg: linear-gradient(135deg, #0b0e18, #191026);
 }}
 * {{ box-sizing: border-box }}
 body {{
@@ -1331,6 +1369,156 @@ dialog::backdrop {{
   cursor: pointer;
 }}
 .dialog-actions button:hover {{ background: var(--control-hover); border-color: var(--border-strong) }}
+body[data-theme="cyberpunk"] {{
+  background-image:
+    linear-gradient(rgba(0, 240, 255, .035) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(0, 240, 255, .035) 1px, transparent 1px),
+    radial-gradient(880px 420px at 8% -6%, var(--bg-glow-1), transparent 60%),
+    radial-gradient(760px 400px at 92% 0%, var(--bg-glow-2), transparent 58%),
+    radial-gradient(640px 380px at 50% 105%, var(--bg-glow-3), transparent 64%);
+  background-size: 28px 28px, 28px 28px, auto, auto, auto;
+}}
+body[data-theme="cyberpunk"]::before {{
+  content: "";
+  position: fixed;
+  inset: 0;
+  pointer-events: none;
+  z-index: 9999;
+  background: repeating-linear-gradient(
+    0deg,
+    rgba(0, 0, 0, 0) 0px,
+    rgba(0, 0, 0, 0) 2px,
+    rgba(0, 240, 255, .022) 3px
+  );
+}}
+body[data-theme="cyberpunk"] .topbar::after {{
+  height: 2px;
+  background: linear-gradient(90deg, var(--cp-red) 0%, var(--accent) 38%, var(--cyber) 76%, var(--cp-red) 100%);
+  opacity: .92;
+  box-shadow: 0 0 12px rgba(252, 238, 10, .55);
+}}
+body[data-theme="cyberpunk"] .brand-title {{
+  text-transform: uppercase;
+  letter-spacing: .09em;
+  color: var(--accent);
+  text-shadow: 0 0 12px rgba(252, 238, 10, .42);
+}}
+body[data-theme="cyberpunk"] .brand-title::before {{
+  content: "// ";
+  color: var(--cp-red);
+  text-shadow: 0 0 10px rgba(255, 0, 60, .65);
+}}
+body[data-theme="cyberpunk"] .result-count {{
+  border-radius: 2px;
+  font-family: "SF Mono", ui-monospace, SFMono-Regular, Menlo, monospace;
+  text-transform: uppercase;
+  letter-spacing: .06em;
+  color: var(--cyber);
+  background: rgba(0, 240, 255, .10);
+  border-color: rgba(0, 240, 255, .45);
+}}
+body[data-theme="cyberpunk"] .result-count::before {{
+  background: var(--cp-red);
+  box-shadow: 0 0 8px var(--cp-red);
+}}
+body[data-theme="cyberpunk"] .toolbar > select,
+body[data-theme="cyberpunk"] .toolbar > input,
+body[data-theme="cyberpunk"] .toolbar > button,
+body[data-theme="cyberpunk"] .multi-filter summary,
+body[data-theme="cyberpunk"] .history-panel summary,
+body[data-theme="cyberpunk"] .page-button,
+body[data-theme="cyberpunk"] .page-jump {{
+  border-radius: 2px;
+  font-family: "SF Mono", ui-monospace, SFMono-Regular, Menlo, monospace;
+  letter-spacing: .03em;
+  clip-path: polygon(0 0, calc(100% - 7px) 0, 100% 7px, 100% 100%, 7px 100%, 0 calc(100% - 7px));
+}}
+body[data-theme="cyberpunk"] #themeToggle {{
+  background: var(--accent);
+  color: #05060b;
+  border-color: var(--accent);
+  font-weight: 800;
+  text-transform: uppercase;
+  box-shadow: 0 0 14px rgba(252, 238, 10, .45);
+}}
+body[data-theme="cyberpunk"] #themeToggle:hover {{
+  background: var(--cp-red);
+  border-color: var(--cp-red);
+  color: #fff;
+  box-shadow: 0 0 16px rgba(255, 0, 60, .65);
+}}
+body[data-theme="cyberpunk"] .filter-menu,
+body[data-theme="cyberpunk"] .history-list,
+body[data-theme="cyberpunk"] .removals-notice {{
+  border-radius: 2px;
+  border-color: rgba(252, 238, 10, .45);
+}}
+body[data-theme="cyberpunk"] .filter-option-count {{
+  border-radius: 2px;
+  color: var(--cyber);
+  border-color: rgba(0, 240, 255, .35);
+}}
+body[data-theme="cyberpunk"] .card {{
+  border-radius: 2px;
+  border-top: 2px solid var(--accent);
+  clip-path: polygon(0 0, 100% 0, 100% calc(100% - 14px), calc(100% - 14px) 100%, 0 100%);
+}}
+body[data-theme="cyberpunk"] .card:hover {{
+  border-color: var(--cyber);
+  border-top-color: var(--cp-red);
+}}
+body[data-theme="cyberpunk"] .filename {{ color: var(--cyber); letter-spacing: .04em }}
+body[data-theme="cyberpunk"] .video-play {{
+  border-radius: 2px;
+  border-color: var(--accent);
+  color: var(--accent);
+  background: rgba(5, 6, 11, .78);
+}}
+body[data-theme="cyberpunk"] .card:hover .video-play {{
+  background: var(--accent);
+  color: #05060b;
+  border-color: var(--accent);
+  box-shadow: 0 0 16px rgba(252, 238, 10, .65);
+}}
+body[data-theme="cyberpunk"] .likes,
+body[data-theme="cyberpunk"] .comments,
+body[data-theme="cyberpunk"] .raw-badge,
+body[data-theme="cyberpunk"] .nav-link {{
+  border-radius: 2px;
+}}
+body[data-theme="cyberpunk"] .bottom-bar {{
+  border-radius: 2px;
+  border-color: rgba(252, 238, 10, .50);
+  clip-path: polygon(12px 0, 100% 0, 100% calc(100% - 12px), calc(100% - 12px) 100%, 0 100%, 0 12px);
+}}
+body[data-theme="cyberpunk"] .top-button,
+body[data-theme="cyberpunk"] .dialog-actions a {{
+  background: var(--accent);
+  color: #05060b;
+  font-weight: 800;
+  text-transform: uppercase;
+  letter-spacing: .05em;
+  border-radius: 2px;
+  box-shadow: 0 0 14px rgba(252, 238, 10, .42);
+}}
+body[data-theme="cyberpunk"] .top-button:hover,
+body[data-theme="cyberpunk"] .dialog-actions a:hover {{
+  background: var(--cp-red);
+  color: #fff;
+  filter: none;
+  box-shadow: 0 0 18px rgba(255, 0, 60, .65);
+}}
+body[data-theme="cyberpunk"] dialog {{
+  border-radius: 2px;
+  border-color: var(--accent);
+  box-shadow: 0 28px 80px rgba(0, 0, 0, .82), 0 0 28px rgba(252, 238, 10, .20);
+}}
+body[data-theme="cyberpunk"] .dialog-details h3 {{
+  font-family: "SF Mono", ui-monospace, SFMono-Regular, Menlo, monospace;
+  color: var(--accent);
+}}
+body[data-theme="cyberpunk"] .dialog-details dt {{ color: var(--cyber) }}
+body[data-theme="cyberpunk"] .dialog-actions button {{ border-radius: 2px }}
 @media (max-width: 960px) {{
   .topbar {{ flex-wrap: wrap }}
   .toolbar {{ flex-wrap: wrap; justify-content: flex-start }}

@@ -467,5 +467,35 @@ def test_renderer_supports_multi_select_and_cascading_filters(tmp_path: Path):
     assert ".innerHTML =" not in index
 
 
+def test_renderer_includes_offline_cyberpunk_2077_theme_mode(tmp_path: Path):
+    run_id = "2026-12-22T10-25-00Z"
+    media_dir = tmp_path / "albums" / "family" / "media"
+    snapshot = tmp_path / "albums" / "family" / "snapshots" / run_id
+    media_dir.mkdir(parents=True)
+    snapshot.mkdir(parents=True)
+    (media_dir / "photo.jpg").write_bytes(b"jpg")
+    (snapshot / "manifest.json").write_text(
+        f'{{"album_id":"family","album_name":"Family","run_id":"{run_id}","media_count":1,"removals":[]}}'
+    )
+    (snapshot / "photo.jpg.json").write_text(
+        '{"id":"photo","filename":"photo.jpg","uploaded_at":"2026-12-22T09:00:00Z",'
+        '"media_path":"../../media/photo.jpg","components":["photo.jpg"],"comments":[],"reactions":[]}'
+    )
+
+    output = tmp_path / "site"
+    render_timeline(tmp_path, output)
+    index = (output / "index.html").read_text(encoding="utf-8")
+
+    assert 'body[data-theme="cyberpunk"]' in index
+    assert "#fcee0a" in index
+    assert "#00f0ff" in index
+    assert "#ff003c" in index
+    assert "const THEMES = ['light', 'dark', 'cyberpunk'];" in index
+    assert "⚡ CP2077" in index
+    assert "http://" not in index
+    assert "https://" not in index
+
+
+
 
 
