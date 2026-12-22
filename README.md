@@ -13,6 +13,7 @@ Use it to back up an Apple iCloud Shared Album locally. It supports HEIC, RAW, J
 - **Read-only backup** — Downloads copies only and never changes Shared Album content.
 - **Offline timeline** — Creates a searchable HTML gallery that works locally.
 - **Original media and details** — Keeps photos, videos, Live Photo components, HEIC/RAW files, and available EXIF metadata.
+- **Deduplicated storage** — Stores each photo/video once in a shared media store and caches previews/MP4s across runs with no separate staging folder.
 - **Dated snapshots** — Keeps timestamped backup runs and records removed media.
 
 ## Sample
@@ -46,14 +47,14 @@ This image is only a sample. It shows placeholder media and fake text. It does n
 flowchart TD
     iCloud[(iCloud Photos)]
     Photos["macOS Photos.app"]
-    osxphotos["osxphotos --shared --update"]
+    osxphotos["osxphotos --shared --update --report"]
     Media["albums/<album-id>/media/ (single shared media store)"]
     Sidecars["osxphotos JSON sidecars"]
     Adapter["MacPhotosExportAdapter"]
     Snapshot["Snapshot Service"]
     sips["macOS sips"]
     ffmpeg["Optional ffmpeg"]
-    Derived["albums/<album-id>/derived/<sha256>/ (cached previews & MP4s)"]
+    Derived["albums/<album-id>/derived/<sha256-prefix>/ (cached previews & MP4s)"]
     Storage["albums/<album-id>/snapshots/<run-id>/ (JSON metadata only)"]
     Manifest["manifest.json"]
     Renderer["Static Timeline Renderer"]
@@ -83,25 +84,29 @@ flowchart TD
 
 The technical flow is:
 
-1. `osxphotos` incrementally exports new or updated Shared Album files directly into `albums/<album-id>/media/` (no separate temporary export folder is needed).
-2. `sips` creates JPEG previews for HEIC and RAW files once in `albums/<album-id>/derived/<sha256>/` and reuses them on later runs.
-3. `ffmpeg` creates browser MP4 copies for MOV and AVI files once in `albums/<album-id>/derived/<sha256>/` when available and reuses them on later runs.
+1. `osxphotos` incrementally exports new or updated Shared Album files directly into `albums/<album-id>/media/` (no separate temporary export folder is needed) and writes a temporary export report used to track removals.
+2. `sips` creates JPEG previews for HEIC and RAW files once in `albums/<album-id>/derived/<sha256-prefix>/` and reuses them on later runs.
+3. `ffmpeg` creates browser MP4 copies for MOV and AVI files once in `albums/<album-id>/derived/<sha256-prefix>/` when available and reuses them on later runs.
 4. Python writes lightweight JSON metadata (`manifest.json` and per-item sidecars) into `albums/<album-id>/snapshots/<run-id>/` pointing to the shared media store, while retaining removed media locally for earlier snapshots.
 5. The HTML renderer creates the timeline.
 
 ## Files created
 
+All files are created inside the same working root directory by default:
+
 ```text
+albums.json
 albums/
   <album-id>/
     manifest.json
     media/
       .osxphotos_export.db
       original media (stored once across all runs)
+      versions/<sha256-prefix>/ (only if a filename's bytes ever change)
     derived/
-      <sha256>/
-        browser.mp4
-        preview.jpg
+      <sha256-prefix>/
+        <name>.browser.mp4
+        <name>.preview.jpg
     snapshots/
       <run-id>/
         manifest.json
@@ -146,7 +151,8 @@ Create or add an album configuration (running `setup` again adds to `albums.json
 ## Commands
 
 ```bash
-# Check macOS, tools, permissions, disk space, and album access
+# Check macOS, tools, permissions, disk space, and all configured albums
+# (optional tools such as ffmpeg report [WARN] instead of failing)
 .venv/bin/apple-share-album-backup preflight
 
 # Export, save the snapshot, and create the HTML timeline
@@ -176,6 +182,13 @@ open site/index.html
 ```
 
 Open `site/history/<run-id>.html` to view one older snapshot.
+
+### Upgrading from an earlier `albums.json`
+
+If your existing `albums.json` includes an `"export_path"` pointing to `~/Pictures/Shared Album Export/<Album>`:
+
+1. Remove `"export_path"` from that entry in `albums.json`.
+2. Optionally move the contents of `~/Pictures/Shared Album Export/<Album>/` (including `.osxphotos_export.db`) into `albums/<album-id>/media/` so the next backup skips re-exporting already-downloaded media, then remove the old staging folder.
 
 ## Privacy and read-only behavior
 

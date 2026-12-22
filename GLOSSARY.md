@@ -9,11 +9,17 @@ An Apple collection that contains media and associated conversation context.
 _Avoid_: Album, gallery
 
 **Snapshot**:
-The complete state of a **Shared Album** at a backup run, including media, comments, reactions, and metadata.
+The complete point-in-time state of a **Shared Album** at a backup run, stored as lightweight JSON metadata referencing preserved **Media** in the **Media Store** alongside that run's comments, reactions, and EXIF metadata.
 _Avoid_: Export, copy
 
 **Media**:
 A photo or video preserved from a **Shared Album**.
+
+**Media Store**:
+The single per-album directory (`albums/<album-id>/media/`) where original **Media** files are stored once and reused across **Snapshots**.
+
+**Derived Cache**:
+The content-addressed per-album directory (`albums/<album-id>/derived/<sha256-prefix>/`) where generated browser MP4 and JPEG preview renditions are cached once and reused across **Snapshots**.
 
 **Comment**:
 A message attached to a **Shared Album** or one of its **Media** items.
