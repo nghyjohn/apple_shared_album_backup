@@ -394,3 +394,37 @@ def test_renderer_uses_single_line_topbar_and_fixed_bottom_bar(tmp_path: Path):
     assert 'href="../../index.html"' in history_bottom
     assert 'id="scrollTopBtn"' in history_bottom
 
+
+def test_renderer_is_fully_offline_with_zero_external_dependencies(tmp_path: Path):
+    run_id = "2026-12-22T10-05-00Z"
+    media_dir = tmp_path / "albums" / "family" / "media"
+    snapshot = tmp_path / "albums" / "family" / "snapshots" / run_id
+    media_dir.mkdir(parents=True)
+    snapshot.mkdir(parents=True)
+    (media_dir / "photo.jpg").write_bytes(b"jpg")
+    (snapshot / "manifest.json").write_text(
+        f'{{"album_id":"family","album_name":"Family","run_id":"{run_id}","media_count":1,"removals":[]}}'
+    )
+    (snapshot / "photo.jpg.json").write_text(
+        '{"id":"photo","filename":"photo.jpg","uploaded_at":"2026-12-22T09:00:00Z",'
+        '"media_path":"../../media/photo.jpg","components":["photo.jpg"],"comments":[],"reactions":[]}'
+    )
+
+    output = tmp_path / "site"
+    render_timeline(tmp_path, output)
+
+    for page_path in (
+        output / "index.html",
+        output / "history" / "family" / f"{run_id}.html",
+    ):
+        html_text = page_path.read_text(encoding="utf-8")
+        assert "<link " not in html_text
+        assert "@import" not in html_text
+        assert "http://" not in html_text
+        assert "https://" not in html_text
+        assert "default-src 'none'" in html_text
+        assert "-apple-system" in html_text
+        assert "backdrop-filter:" in html_text
+        assert "prefers-color-scheme: dark" in html_text
+
+
