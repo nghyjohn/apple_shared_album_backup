@@ -495,11 +495,19 @@ def test_renderer_includes_offline_cyberpunk_and_evangelion_theme_modes(tmp_path
     assert "#ff6a00" in index
     assert "#9d4edd" in index
     assert "const THEMES = ['light', 'dark', 'cyberpunk', 'eva'];" in index
+    assert '<details class="multi-filter theme-picker" id="themeToggle">' in index
+    for choice in ("system", "light", "dark", "cyberpunk", "eva"):
+        assert f'data-theme-choice="{choice}"' in index
     assert "⚡ CP2077" in index
     assert "⟁ EVA-01" in index
     assert "NERV // " in index
     assert "http://" not in index
     assert "https://" not in index
+
+    history = (output / "history" / "family" / f"{run_id}.html").read_text(encoding="utf-8")
+    assert '<details class="multi-filter theme-picker" id="themeToggle">' in history
+    assert 'data-theme-choice="eva"' in history
+
 
 
 

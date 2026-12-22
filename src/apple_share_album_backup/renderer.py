@@ -280,6 +280,18 @@ def _page(
         else ""
     )
 
+    theme_dropdown_html = """<details class="multi-filter theme-picker" id="themeToggle">
+      <summary aria-label="Select theme"><span class="filter-label" id="themeLabel">◐ Auto</span><span class="filter-caret" aria-hidden="true">▾</span></summary>
+      <div class="filter-menu theme-menu" role="menu" aria-label="Theme">
+        <div class="filter-menu-header"><span>Theme</span></div>
+        <button type="button" class="theme-option" role="menuitemradio" data-theme-choice="system" aria-checked="true"><span class="theme-swatch swatch-system" aria-hidden="true"></span><span class="theme-option-text">Auto (System)</span><span class="theme-check" aria-hidden="true">✓</span></button>
+        <button type="button" class="theme-option" role="menuitemradio" data-theme-choice="light" aria-checked="false"><span class="theme-swatch swatch-light" aria-hidden="true"></span><span class="theme-option-text">☀ Light</span><span class="theme-check" aria-hidden="true">✓</span></button>
+        <button type="button" class="theme-option" role="menuitemradio" data-theme-choice="dark" aria-checked="false"><span class="theme-swatch swatch-dark" aria-hidden="true"></span><span class="theme-option-text">☾ Dark</span><span class="theme-check" aria-hidden="true">✓</span></button>
+        <button type="button" class="theme-option" role="menuitemradio" data-theme-choice="cyberpunk" aria-checked="false"><span class="theme-swatch swatch-cyberpunk" aria-hidden="true"></span><span class="theme-option-text">⚡ Cyberpunk 2077</span><span class="theme-check" aria-hidden="true">✓</span></button>
+        <button type="button" class="theme-option" role="menuitemradio" data-theme-choice="eva" aria-checked="false"><span class="theme-swatch swatch-eva" aria-hidden="true"></span><span class="theme-option-text">⟁ Evangelion</span><span class="theme-check" aria-hidden="true">✓</span></button>
+      </div>
+    </details>"""
+
     if controls:
         topbar_html = f"""<header class="topbar" id="topBar">
   <div class="topbar-brand">
@@ -325,7 +337,7 @@ def _page(
       <option value="all">All</option>
     </select>
     {history_html}
-    <button id="themeToggle" type="button" aria-label="Toggle light or dark mode">☾ Dark</button>
+    {theme_dropdown_html}
   </div>
 </header>"""
         bottom_bar_html = """<nav class="bottom-bar" id="bottomBar" aria-label="Page navigation">
@@ -347,7 +359,7 @@ def _page(
     {subtitle_html}
   </div>
   <div class="toolbar">
-    <button id="themeToggle" type="button" aria-label="Toggle light or dark mode">Dark</button>
+    {theme_dropdown_html}
   </div>
 </header>"""
         bottom_bar_html = f"""<nav class="bottom-bar" id="bottomBar" aria-label="Page navigation">
@@ -363,48 +375,66 @@ const dialogPreview = document.getElementById('dialogPreview');
 const dialogDetails = document.getElementById('dialogDetails');
 const dialogDownload = document.getElementById('dialogDownload');
 const themeToggle = document.getElementById('themeToggle');
+const themeLabel = document.getElementById('themeLabel');
 const scrollTopBtn = document.getElementById('scrollTopBtn');
 const historyPanel = document.getElementById('historyPanel');
 
 const THEME_KEY = 'themePreference';
 const THEMES = ['light', 'dark', 'cyberpunk', 'eva'];
-const THEME_LABELS = { light: '☀ Light', dark: '☾ Dark', cyberpunk: '⚡ CP2077', eva: '⟁ EVA-01' };
+const THEME_LABELS = { system: '◐ Auto', light: '☀ Light', dark: '☾ Dark', cyberpunk: '⚡ CP2077', eva: '⟁ EVA-01' };
 const darkMediaQuery = window.matchMedia ? window.matchMedia('(prefers-color-scheme: dark)') : null;
 
 function getSystemTheme() {
   return darkMediaQuery && darkMediaQuery.matches ? 'dark' : 'light';
 }
 
-function applyTheme(theme) {
-  const resolved = THEMES.includes(theme) ? theme : getSystemTheme();
+function applyThemeChoice(choice) {
+  const pref = THEMES.includes(choice) ? choice : 'system';
+  const resolved = pref === 'system' ? getSystemTheme() : pref;
   document.body.dataset.theme = resolved;
+  if (themeLabel) themeLabel.textContent = THEME_LABELS[pref];
   if (themeToggle) {
-    themeToggle.textContent = THEME_LABELS[resolved];
-    themeToggle.title = 'Switch theme (Light / Dark / Cyberpunk 2077 / Evangelion)';
+    themeToggle.querySelectorAll('[data-theme-choice]').forEach(btn => {
+      const selected = btn.dataset.themeChoice === pref;
+      btn.setAttribute('aria-checked', String(selected));
+      btn.classList.toggle('is-selected', selected);
+    });
   }
 }
 
 function syncThemeWithPreference() {
-  let saved = null;
+  let saved = 'system';
   try {
     const raw = localStorage.getItem(THEME_KEY);
     if (THEMES.includes(raw)) saved = raw;
   } catch (_) {}
-  applyTheme(saved || getSystemTheme());
+  applyThemeChoice(saved);
 }
 
 if (themeToggle) {
-  themeToggle.addEventListener('click', () => {
-    const current = document.body.dataset.theme || getSystemTheme();
-    const next = THEMES[(THEMES.indexOf(current) + 1) % THEMES.length];
-    try {
-      if (next === getSystemTheme()) {
-        localStorage.removeItem(THEME_KEY);
-      } else {
-        localStorage.setItem(THEME_KEY, next);
-      }
-    } catch (_) {}
-    applyTheme(next);
+  themeToggle.querySelectorAll('[data-theme-choice]').forEach(btn => {
+    btn.addEventListener('click', () => {
+      const choice = btn.dataset.themeChoice;
+      try {
+        if (choice === 'system') {
+          localStorage.removeItem(THEME_KEY);
+        } else if (THEMES.includes(choice)) {
+          localStorage.setItem(THEME_KEY, choice);
+        }
+      } catch (_) {}
+      applyThemeChoice(choice);
+      themeToggle.open = false;
+    });
+  });
+  document.addEventListener('click', event => {
+    if (themeToggle.open && !themeToggle.contains(event.target)) {
+      themeToggle.open = false;
+    }
+  });
+  document.addEventListener('keydown', event => {
+    if (event.key === 'Escape' && themeToggle.open) {
+      themeToggle.open = false;
+    }
   });
 }
 if (darkMediaQuery) {
@@ -528,7 +558,7 @@ const nextPage = document.getElementById('nextPage');
 const pageJump = document.getElementById('pageJump');
 const pageTotal = document.getElementById('pageTotal');
 
-const filterPanels = [albumFilter, yearFilter, extensionFilter, historyPanel].filter(Boolean);
+const filterPanels = [albumFilter, yearFilter, extensionFilter, historyPanel, themeToggle].filter(Boolean);
 const selectedAlbums = new Set();
 const selectedYears = new Set();
 const selectedExtensions = new Set();
@@ -1083,6 +1113,41 @@ body {{
   flex-shrink: 0;
 }}
 .filter-empty {{ padding: 8px; font-size: .8rem; color: var(--muted); text-align: center }}
+.theme-menu {{ left: auto; right: 0; min-width: 215px }}
+.theme-option {{
+  width: 100%;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 7px 9px;
+  border: 0;
+  border-radius: 8px;
+  background: transparent;
+  color: var(--text);
+  font-family: inherit;
+  font-size: .82rem;
+  font-weight: 500;
+  text-align: left;
+  cursor: pointer;
+  transition: background .14s ease, color .14s ease;
+}}
+.theme-option:hover {{ background: var(--accent-soft); color: var(--accent) }}
+.theme-option.is-selected {{ background: var(--accent-soft); color: var(--accent); font-weight: 600 }}
+.theme-option-text {{ flex: 1; white-space: nowrap }}
+.theme-check {{ opacity: 0; font-size: .78rem; font-weight: 700; color: var(--accent) }}
+.theme-option.is-selected .theme-check {{ opacity: 1 }}
+.theme-swatch {{
+  width: 14px;
+  height: 14px;
+  border-radius: 50%;
+  border: 1px solid var(--border-strong);
+  flex-shrink: 0;
+}}
+.swatch-system {{ background: linear-gradient(135deg, #f8fafc 50%, #0f172a 50%) }}
+.swatch-light {{ background: linear-gradient(135deg, #ffffff, #dbeafe) }}
+.swatch-dark {{ background: linear-gradient(135deg, #0b1120, #38bdf8) }}
+.swatch-cyberpunk {{ background: linear-gradient(135deg, #fcee0a 45%, #ff003c 75%, #00f0ff 100%) }}
+.swatch-eva {{ background: linear-gradient(135deg, #5a189a 40%, #62ff2e 72%, #ff6a00 100%) }}
 .history-panel {{ position: relative; flex-shrink: 0 }}
 .history-panel summary {{ list-style: none; display: inline-flex; align-items: center; gap: 5px; cursor: pointer; white-space: nowrap }}
 .history-panel summary::-webkit-details-marker {{ display: none }}
@@ -1478,19 +1543,33 @@ body[data-theme="cyberpunk"] .toolbar > select option {{
   color: var(--accent);
   font-family: inherit;
 }}
-body[data-theme="cyberpunk"] #themeToggle {{
+body[data-theme="cyberpunk"] #themeToggle summary {{
   background: var(--accent);
   color: #05060b;
   border-color: var(--accent);
   font-weight: 800;
   box-shadow: 0 0 14px rgba(252, 238, 10, .45);
 }}
-body[data-theme="cyberpunk"] #themeToggle:hover {{
+body[data-theme="cyberpunk"] #themeToggle summary:hover,
+body[data-theme="cyberpunk"] #themeToggle[open] summary {{
   background: var(--cp-red);
   border-color: var(--cp-red);
   color: #fff;
   box-shadow: 0 0 16px rgba(255, 0, 60, .65);
 }}
+body[data-theme="cyberpunk"] .theme-option {{
+  border-radius: 2px;
+  font-size: .78rem;
+  letter-spacing: .04em;
+  text-transform: uppercase;
+}}
+body[data-theme="cyberpunk"] .theme-option:hover,
+body[data-theme="cyberpunk"] .theme-option.is-selected {{
+  background: rgba(252, 238, 10, .14);
+  color: var(--accent);
+  box-shadow: inset 2px 0 0 var(--accent);
+}}
+body[data-theme="cyberpunk"] .theme-swatch {{ border-radius: 2px }}
 body[data-theme="cyberpunk"] .filter-menu,
 body[data-theme="cyberpunk"] .history-list,
 body[data-theme="cyberpunk"] .removals-notice {{
@@ -1719,19 +1798,33 @@ body[data-theme="eva"] .toolbar > select option {{
   color: var(--accent);
   font-family: inherit;
 }}
-body[data-theme="eva"] #themeToggle {{
+body[data-theme="eva"] #themeToggle summary {{
   background: #5a189a;
   color: var(--accent);
   border-color: var(--accent);
   font-weight: 800;
   box-shadow: 0 0 12px rgba(98, 255, 46, .35);
 }}
-body[data-theme="eva"] #themeToggle:hover {{
+body[data-theme="eva"] #themeToggle summary:hover,
+body[data-theme="eva"] #themeToggle[open] summary {{
   background: var(--cyber);
   border-color: var(--cyber);
   color: #080410;
   box-shadow: 0 0 16px rgba(255, 106, 0, .65);
 }}
+body[data-theme="eva"] .theme-option {{
+  border-radius: 2px;
+  font-size: .78rem;
+  letter-spacing: .04em;
+  text-transform: uppercase;
+}}
+body[data-theme="eva"] .theme-option:hover,
+body[data-theme="eva"] .theme-option.is-selected {{
+  background: rgba(255, 106, 0, .14);
+  color: var(--accent);
+  box-shadow: inset 2px 0 0 var(--cyber);
+}}
+body[data-theme="eva"] .theme-swatch {{ border-radius: 2px }}
 body[data-theme="eva"] .filter-menu,
 body[data-theme="eva"] .history-list {{
   border-radius: 2px;
@@ -1884,7 +1977,7 @@ body[data-theme="eva"] .dialog-actions button {{
 @media (max-width: 960px) {{
   .topbar {{ flex-wrap: wrap }}
   .toolbar {{ flex-wrap: wrap; justify-content: flex-start }}
-  .history-list {{ left: 0; right: auto }}
+  .history-list,.theme-menu {{ left: 0; right: auto }}
 }}
 @media (max-width: 800px) {{
   .dialog-grid {{ grid-template-columns: 1fr }}
