@@ -367,8 +367,8 @@ const scrollTopBtn = document.getElementById('scrollTopBtn');
 const historyPanel = document.getElementById('historyPanel');
 
 const THEME_KEY = 'themePreference';
-const THEMES = ['light', 'dark', 'cyberpunk'];
-const THEME_LABELS = { light: '☀ Light', dark: '☾ Dark', cyberpunk: '⚡ CP2077' };
+const THEMES = ['light', 'dark', 'cyberpunk', 'eva'];
+const THEME_LABELS = { light: '☀ Light', dark: '☾ Dark', cyberpunk: '⚡ CP2077', eva: '⟁ EVA-01' };
 const darkMediaQuery = window.matchMedia ? window.matchMedia('(prefers-color-scheme: dark)') : null;
 
 function getSystemTheme() {
@@ -380,7 +380,7 @@ function applyTheme(theme) {
   document.body.dataset.theme = resolved;
   if (themeToggle) {
     themeToggle.textContent = THEME_LABELS[resolved];
-    themeToggle.title = 'Switch theme (Light / Dark / Cyberpunk 2077)';
+    themeToggle.title = 'Switch theme (Light / Dark / Cyberpunk 2077 / Evangelion)';
   }
 }
 
@@ -790,7 +790,7 @@ applyFilters();
   --raw-bg: linear-gradient(135deg, #e2e8f0, #cbd5e1);
 }}
 @media (prefers-color-scheme: dark) {{
-  body:not([data-theme="light"]):not([data-theme="cyberpunk"]) {{
+  body:not([data-theme="light"]):not([data-theme="cyberpunk"]):not([data-theme="eva"]) {{
 {dark_theme_vars}
   }}
 }}
@@ -827,6 +827,38 @@ body[data-theme="cyberpunk"] {{
   --warn-bg: rgba(255, 0, 60, .14);
   --warn-border: rgba(255, 0, 60, .55);
   --raw-bg: linear-gradient(135deg, #0b0e18, #191026);
+}}
+body[data-theme="eva"] {{
+  color-scheme: dark;
+  --bg: #080410;
+  --bg-glow-1: rgba(123, 44, 191, .22);
+  --bg-glow-2: rgba(255, 106, 0, .14);
+  --bg-glow-3: rgba(98, 255, 46, .09);
+  --surface: rgba(18, 9, 31, .90);
+  --surface-strong: rgba(20, 10, 35, .96);
+  --control-bg: rgba(123, 44, 191, .16);
+  --control-hover: rgba(255, 106, 0, .20);
+  --text: #f3ecff;
+  --muted: #a695c4;
+  --border: rgba(157, 78, 221, .42);
+  --border-strong: rgba(255, 106, 0, .82);
+  --specular: rgba(98, 255, 46, .16);
+  --accent: #62ff2e;
+  --cyber: #ff6a00;
+  --eva-purple: #9d4edd;
+  --eva-red: #ff1e27;
+  --accent-soft: rgba(98, 255, 46, .14);
+  --focus-ring: rgba(255, 106, 0, .38);
+  --shadow-card: 0 10px 26px rgba(0, 0, 0, .68), 0 0 0 1px rgba(157, 78, 221, .22);
+  --shadow-hover: 0 16px 34px rgba(0, 0, 0, .78), 0 0 22px rgba(98, 255, 46, .22);
+  --shadow-dock: 0 14px 36px rgba(0, 0, 0, .82), 0 0 22px rgba(255, 106, 0, .22);
+  --comment-bg: rgba(123, 44, 191, .12);
+  --like-bg: rgba(255, 30, 39, .14);
+  --like-border: rgba(255, 30, 39, .52);
+  --like-text: #ff5c62;
+  --warn-bg: rgba(255, 106, 0, .14);
+  --warn-border: rgba(255, 106, 0, .62);
+  --raw-bg: linear-gradient(135deg, #130824, #220d38);
 }}
 * {{ box-sizing: border-box }}
 body {{
@@ -1603,6 +1635,251 @@ body[data-theme="cyberpunk"] .dialog-actions button {{
   letter-spacing: .05em;
   font-size: .75rem;
   clip-path: polygon(0 0, calc(100% - 7px) 0, 100% 7px, 100% 100%, 7px 100%, 0 calc(100% - 7px));
+}}
+body[data-theme="eva"] {{
+  font-family: "SF Mono", ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+  background-image:
+    linear-gradient(rgba(255, 106, 0, .05) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(255, 106, 0, .05) 1px, transparent 1px),
+    radial-gradient(880px 440px at 10% -6%, var(--bg-glow-1), transparent 62%),
+    radial-gradient(760px 420px at 92% 0%, var(--bg-glow-2), transparent 60%),
+    radial-gradient(640px 380px at 50% 105%, var(--bg-glow-3), transparent 64%);
+  background-size: 24px 24px, 24px 24px, auto, auto, auto;
+}}
+body[data-theme="eva"] .topbar {{
+  border-bottom: 1px solid rgba(255, 106, 0, .55);
+  box-shadow: inset 0 2px 0 rgba(98, 255, 46, .45);
+}}
+body[data-theme="eva"] .topbar::after {{
+  height: 4px;
+  bottom: -4px;
+  opacity: .92;
+  background: repeating-linear-gradient(
+    -45deg,
+    var(--cyber) 0px,
+    var(--cyber) 8px,
+    #080410 8px,
+    #080410 16px
+  );
+  box-shadow: 0 2px 10px rgba(255, 106, 0, .35);
+}}
+body[data-theme="eva"] .brand-title {{
+  font-family: "Hiragino Mincho ProN", "Yu Mincho", "Times New Roman", Georgia, serif;
+  font-weight: 900;
+  text-transform: uppercase;
+  letter-spacing: .06em;
+  color: #fff;
+  text-shadow: 0 0 12px rgba(157, 78, 221, .65);
+}}
+body[data-theme="eva"] .brand-title::before {{
+  content: "NERV // ";
+  font-family: "SF Mono", ui-monospace, SFMono-Regular, Menlo, monospace;
+  font-size: .78em;
+  color: var(--cyber);
+  letter-spacing: .10em;
+  text-shadow: 0 0 10px rgba(255, 106, 0, .65);
+}}
+body[data-theme="eva"] .subtitle {{
+  text-transform: uppercase;
+  letter-spacing: .06em;
+  color: var(--cyber);
+}}
+body[data-theme="eva"] .result-count {{
+  border-radius: 2px;
+  text-transform: uppercase;
+  letter-spacing: .06em;
+  color: var(--accent);
+  background: rgba(98, 255, 46, .10);
+  border-color: rgba(98, 255, 46, .52);
+}}
+body[data-theme="eva"] .result-count::before {{
+  background: var(--cyber);
+  box-shadow: 0 0 8px var(--cyber);
+}}
+body[data-theme="eva"] .toolbar > select,
+body[data-theme="eva"] .toolbar > input,
+body[data-theme="eva"] .toolbar > button,
+body[data-theme="eva"] .multi-filter summary,
+body[data-theme="eva"] .history-panel summary,
+body[data-theme="eva"] .page-button,
+body[data-theme="eva"] .page-jump {{
+  border-radius: 2px;
+  letter-spacing: .04em;
+  text-transform: uppercase;
+  font-size: .75rem;
+}}
+body[data-theme="eva"] .toolbar > input {{ text-transform: none }}
+body[data-theme="eva"] .toolbar > input::placeholder {{
+  text-transform: uppercase;
+  letter-spacing: .06em;
+  color: rgba(255, 106, 0, .65);
+}}
+body[data-theme="eva"] .toolbar > select option {{
+  background: #12091f;
+  color: var(--accent);
+  font-family: inherit;
+}}
+body[data-theme="eva"] #themeToggle {{
+  background: #5a189a;
+  color: var(--accent);
+  border-color: var(--accent);
+  font-weight: 800;
+  box-shadow: 0 0 12px rgba(98, 255, 46, .35);
+}}
+body[data-theme="eva"] #themeToggle:hover {{
+  background: var(--cyber);
+  border-color: var(--cyber);
+  color: #080410;
+  box-shadow: 0 0 16px rgba(255, 106, 0, .65);
+}}
+body[data-theme="eva"] .filter-menu,
+body[data-theme="eva"] .history-list {{
+  border-radius: 2px;
+  border-color: rgba(255, 106, 0, .55);
+  box-shadow: var(--shadow-dock), inset 0 2px 0 rgba(98, 255, 46, .45);
+}}
+body[data-theme="eva"] .filter-menu-header {{
+  color: var(--cyber);
+  letter-spacing: .10em;
+  border-bottom-color: rgba(255, 106, 0, .35);
+}}
+body[data-theme="eva"] .filter-clear {{
+  border-radius: 2px;
+  text-transform: uppercase;
+  letter-spacing: .06em;
+  color: var(--accent);
+  border-color: rgba(98, 255, 46, .50);
+}}
+body[data-theme="eva"] .filter-clear:hover:not(:disabled) {{
+  background: var(--accent);
+  border-color: var(--accent);
+  color: #080410;
+}}
+body[data-theme="eva"] .filter-option {{
+  border-radius: 2px;
+  font-size: .78rem;
+  letter-spacing: .04em;
+  color: var(--text);
+}}
+body[data-theme="eva"] .filter-option:hover {{
+  background: rgba(255, 106, 0, .14);
+  color: var(--accent);
+  box-shadow: inset 2px 0 0 var(--cyber);
+}}
+body[data-theme="eva"] .filter-option:has(input:checked) {{
+  color: var(--accent);
+  background: rgba(98, 255, 46, .10);
+}}
+body[data-theme="eva"] .filter-option-count {{
+  border-radius: 2px;
+  color: var(--cyber);
+  background: rgba(255, 106, 0, .12);
+  border-color: rgba(255, 106, 0, .42);
+}}
+body[data-theme="eva"] .filter-empty {{
+  text-transform: uppercase;
+  letter-spacing: .06em;
+  color: var(--muted);
+}}
+body[data-theme="eva"] .history-list li {{
+  border-radius: 2px;
+  font-size: .77rem;
+  letter-spacing: .03em;
+}}
+body[data-theme="eva"] .history-list li:hover {{
+  background: rgba(255, 106, 0, .14);
+  box-shadow: inset 2px 0 0 var(--accent);
+}}
+body[data-theme="eva"] .history-list a {{ color: var(--cyber) }}
+body[data-theme="eva"] .history-list a:hover {{ color: var(--accent); text-decoration: none }}
+body[data-theme="eva"] .history-meta {{ color: var(--muted); letter-spacing: .03em }}
+body[data-theme="eva"] .removals-notice {{
+  border-radius: 2px;
+  border-color: rgba(255, 106, 0, .62);
+  border-left: 4px solid var(--eva-red);
+}}
+body[data-theme="eva"] .removals-title {{
+  color: var(--cyber);
+  text-transform: uppercase;
+  letter-spacing: .08em;
+  font-size: .76rem;
+}}
+body[data-theme="eva"] .removals-notice strong {{ color: var(--accent) }}
+body[data-theme="eva"] .card {{
+  border-radius: 2px;
+  border-top: 2px solid var(--accent);
+  border-bottom: 2px solid rgba(157, 78, 221, .60);
+}}
+body[data-theme="eva"] .card:hover {{
+  border-color: var(--cyber);
+  border-top-color: var(--cyber);
+}}
+body[data-theme="eva"] .filename {{ color: var(--cyber); letter-spacing: .04em }}
+body[data-theme="eva"] .date {{ letter-spacing: .04em }}
+body[data-theme="eva"] .caption {{ font-size: .84rem; letter-spacing: .01em }}
+body[data-theme="eva"] .video-play {{
+  border-radius: 2px;
+  border-color: var(--accent);
+  color: var(--accent);
+  background: rgba(18, 9, 31, .84);
+}}
+body[data-theme="eva"] .card:hover .video-play {{
+  background: var(--cyber);
+  color: #080410;
+  border-color: var(--cyber);
+  box-shadow: 0 0 16px rgba(255, 106, 0, .65);
+}}
+body[data-theme="eva"] .likes,
+body[data-theme="eva"] .comments,
+body[data-theme="eva"] .raw-badge,
+body[data-theme="eva"] .nav-link {{
+  border-radius: 2px;
+}}
+body[data-theme="eva"] .likes {{ font-size: .74rem; letter-spacing: .03em }}
+body[data-theme="eva"] .comments {{ border-left-color: var(--cyber) }}
+body[data-theme="eva"] .comments-title {{ color: var(--cyber); letter-spacing: .09em }}
+body[data-theme="eva"] .author {{ color: var(--accent) }}
+body[data-theme="eva"] .bottom-bar {{
+  border-radius: 2px;
+  border-color: rgba(255, 106, 0, .58);
+  box-shadow: var(--shadow-dock), inset 0 1px 0 rgba(98, 255, 46, .35);
+}}
+body[data-theme="eva"] .pagination label,
+body[data-theme="eva"] .page-total {{
+  text-transform: uppercase;
+  font-size: .74rem;
+  letter-spacing: .06em;
+}}
+body[data-theme="eva"] .page-total {{ color: var(--cyber) }}
+body[data-theme="eva"] .top-button,
+body[data-theme="eva"] .dialog-actions a {{
+  background: var(--accent);
+  color: #080410;
+  font-weight: 800;
+  text-transform: uppercase;
+  letter-spacing: .06em;
+  border-radius: 2px;
+  box-shadow: 0 0 14px rgba(98, 255, 46, .38);
+}}
+body[data-theme="eva"] .top-button:hover,
+body[data-theme="eva"] .dialog-actions a:hover {{
+  background: var(--cyber);
+  color: #080410;
+  filter: none;
+  box-shadow: 0 0 18px rgba(255, 106, 0, .65);
+}}
+body[data-theme="eva"] dialog {{
+  border-radius: 2px;
+  border-color: var(--cyber);
+  box-shadow: 0 28px 80px rgba(0, 0, 0, .85), 0 0 28px rgba(157, 78, 221, .28);
+}}
+body[data-theme="eva"] .dialog-details h3 {{ color: var(--cyber); letter-spacing: .12em }}
+body[data-theme="eva"] .dialog-details dt {{ color: var(--accent); letter-spacing: .08em }}
+body[data-theme="eva"] .dialog-actions button {{
+  border-radius: 2px;
+  text-transform: uppercase;
+  letter-spacing: .05em;
+  font-size: .75rem;
 }}
 @media (max-width: 960px) {{
   .topbar {{ flex-wrap: wrap }}

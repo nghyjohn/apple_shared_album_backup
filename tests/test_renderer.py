@@ -467,7 +467,7 @@ def test_renderer_supports_multi_select_and_cascading_filters(tmp_path: Path):
     assert ".innerHTML =" not in index
 
 
-def test_renderer_includes_offline_cyberpunk_2077_theme_mode(tmp_path: Path):
+def test_renderer_includes_offline_cyberpunk_and_evangelion_theme_modes(tmp_path: Path):
     run_id = "2026-12-22T10-25-00Z"
     media_dir = tmp_path / "albums" / "family" / "media"
     snapshot = tmp_path / "albums" / "family" / "snapshots" / run_id
@@ -487,13 +487,20 @@ def test_renderer_includes_offline_cyberpunk_2077_theme_mode(tmp_path: Path):
     index = (output / "index.html").read_text(encoding="utf-8")
 
     assert 'body[data-theme="cyberpunk"]' in index
+    assert 'body[data-theme="eva"]' in index
     assert "#fcee0a" in index
     assert "#00f0ff" in index
     assert "#ff003c" in index
-    assert "const THEMES = ['light', 'dark', 'cyberpunk'];" in index
+    assert "#62ff2e" in index
+    assert "#ff6a00" in index
+    assert "#9d4edd" in index
+    assert "const THEMES = ['light', 'dark', 'cyberpunk', 'eva'];" in index
     assert "⚡ CP2077" in index
+    assert "⟁ EVA-01" in index
+    assert "NERV // " in index
     assert "http://" not in index
     assert "https://" not in index
+
 
 
 
