@@ -1,0 +1,64 @@
+[build-system]
+requires = ["setuptools>=77"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "apple-share-album-backup"
+version = "1.0.0"
+description = "Backup macOS iCloud Photos Shared Albums, preserve comments and likes, and create a static photo timeline"
+readme = "README.md"
+requires-python = ">=3.12"
+license = "MIT"
+license-files = ["LICENSE"]
+authors = [
+    { name = "John Ng" },
+]
+maintainers = [
+    { name = "John Ng" },
+]
+keywords = [
+    "apple-photos",
+    "icloud-photos",
+    "icloud-shared-album",
+    "shared-album",
+    "macos",
+    "osxphotos",
+    "photo-backup",
+    "live-photos",
+    "exif",
+    "deduplication",
+    "offline-gallery",
+    "static-timeline",
+]
+classifiers = [
+    "Development Status :: 5 - Production/Stable",
+    "Environment :: Console",
+    "Environment :: MacOS X",
+    "Intended Audience :: End Users/Desktop",
+    "Operating System :: MacOS :: MacOS X",
+    "Programming Language :: Python :: 3",
+    "Programming Language :: Python :: 3.12",
+    "Topic :: Multimedia :: Graphics",
+    "Topic :: System :: Archiving :: Backup",
+]
+dependencies = [
+    "osxphotos==0.78.3",
+]
+
+[project.optional-dependencies]
+test = ["pytest==9.2.0"]
+
+[project.urls]
+Homepage = "https://github.com/nghyjohn/apple_shared_album_backup"
+Repository = "https://github.com/nghyjohn/apple_shared_album_backup"
+Issues = "https://github.com/nghyjohn/apple_shared_album_backup/issues"
+
+[project.scripts]
+apple-share-album-backup = "apple_share_album_backup.cli:main"
+
+[tool.setuptools.packages.find]
+where = ["src"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+pythonpath = ["src"]

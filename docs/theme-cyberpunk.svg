@@ -1,0 +1,196 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="700" viewBox="0 0 1200 700">
+  <defs>
+    <radialGradient id="g1" cx="10%" cy="0%" r="55%">
+      <stop offset="0%" stop-color="#fcee0a" stop-opacity="0.12"/>
+      <stop offset="100%" stop-color="#fcee0a" stop-opacity="0"/>
+    </radialGradient>
+    <radialGradient id="g2" cx="92%" cy="0%" r="50%">
+      <stop offset="0%" stop-color="#ff003c" stop-opacity="0.15"/>
+      <stop offset="100%" stop-color="#ff003c" stop-opacity="0"/>
+    </radialGradient>
+    <radialGradient id="g3" cx="50%" cy="100%" r="50%">
+      <stop offset="0%" stop-color="#00f0ff" stop-opacity="0.11"/>
+      <stop offset="100%" stop-color="#00f0ff" stop-opacity="0"/>
+    </radialGradient>
+    <linearGradient id="barGrad" x1="0" y1="0" x2="1" y2="0">
+      <stop offset="0%" stop-color="#ff003c"/>
+      <stop offset="50%" stop-color="#fcee0a"/>
+      <stop offset="100%" stop-color="#00f0ff"/>
+    </linearGradient>
+    <linearGradient id="topBtnGrad" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#fcee0a"/>
+      <stop offset="100%" stop-color="#fcee0a"/>
+    </linearGradient>
+    <linearGradient id="artHarbour" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#0f172a"/><stop offset="100%" stop-color="#1e3a8a"/>
+    </linearGradient>
+    <linearGradient id="artWarm" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#1c1917"/><stop offset="100%" stop-color="#78350f"/>
+    </linearGradient>
+    <linearGradient id="artNeon" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#090418"/><stop offset="100%" stop-color="#1e1b4b"/>
+    </linearGradient>
+    <linearGradient id="artRaw" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#0b0e18"/><stop offset="100%" stop-color="#191026"/>
+    </linearGradient>
+    <filter id="shadow" x="-8%" y="-8%" width="116%" height="122%">
+      <feDropShadow dx="0" dy="5" stdDeviation="6" flood-color="#000000" flood-opacity="0.16"/>
+    </filter>
+    <filter id="dockShadow" x="-12%" y="-12%" width="124%" height="136%">
+      <feDropShadow dx="0" dy="10" stdDeviation="12" flood-color="#000000" flood-opacity="0.28"/>
+    </filter>
+    <pattern id="grid" width="24" height="24" patternUnits="userSpaceOnUse">
+      <path d="M 24 0 L 0 0 0 24" fill="none" stroke="rgba(0,240,255,0.06)" stroke-width="1"/>
+    </pattern>
+    <clipPath id="clip0"><rect x="22" y="74" width="278" height="194" rx="2"/></clipPath>
+    <clipPath id="clip1"><rect x="315" y="74" width="278" height="194" rx="2"/></clipPath>
+    <clipPath id="clip2"><rect x="608" y="74" width="278" height="194" rx="2"/></clipPath>
+    <clipPath id="clip3"><rect x="901" y="74" width="278" height="194" rx="2"/></clipPath>
+  </defs>
+
+  <!-- Backdrop -->
+  <rect width="1200" height="700" fill="#05060b"/>
+  <rect width="1200" height="700" fill="url(#g1)"/>
+  <rect width="1200" height="700" fill="url(#g2)"/>
+  <rect width="1200" height="700" fill="url(#g3)"/>
+  <rect width="1200" height="700" fill="url(#grid)"/>
+
+  <!-- Single-line Topbar -->
+  <g>
+    <rect x="0" y="0" width="1200" height="54" fill="#0b0d15" fill-opacity="0.94"/>
+    
+    <line x1="0" y1="54" x2="1200" y2="54" stroke="#575215"/>
+    <rect x="0" y="53" width="1200" height="2" fill="url(#barGrad)"/>
+
+    <!-- Brand + Count Pill -->
+    <text x="18" y="32" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" font-size="14" font-weight="700" fill="#fcee0a"><tspan font-family="ui-monospace, SFMono-Regular, Menlo, monospace" font-size="12" fill="#ff003c">// </tspan>SHARED ALBUM TIMELINE</text>
+    <rect x="266" y="16" width="76" height="22" rx="2" fill="#092129" stroke="#00a6b3"/>
+    <circle cx="278" cy="27" r="3" fill="#ff003c"/>
+    <text x="287" y="31" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" font-size="10.5" font-weight="600" fill="#00f0ff">8 ITEMS</text>
+
+    <!-- Single-line Controls -->
+    <g font-family="ui-monospace, SFMono-Regular, Menlo, monospace" font-size="11" font-weight="500">
+      <rect x="394" y="12" width="102" height="30" rx="2" fill="#161614" stroke="#666016"/>
+      <text x="405" y="31" fill="#f5f7ff">ALL ALBUMS</text>
+      <text x="486" y="31" text-anchor="end" fill="#8b9bb4">▾</text>
+
+      <rect x="502" y="12" width="96" height="30" rx="2" fill="#161614" stroke="#666016"/>
+      <text x="513" y="31" fill="#f5f7ff">ALL YEARS</text>
+      <text x="588" y="31" text-anchor="end" fill="#8b9bb4">▾</text>
+
+      <rect x="604" y="12" width="96" height="30" rx="2" fill="#161614" stroke="#666016"/>
+      <text x="615" y="31" fill="#f5f7ff">ALL TYPES</text>
+      <text x="690" y="31" text-anchor="end" fill="#8b9bb4">▾</text>
+
+      <rect x="706" y="12" width="148" height="30" rx="2" fill="#161614" stroke="#666016"/>
+      <text x="718" y="31" fill="#8b9bb4">SEARCH…</text>
+
+      <rect x="860" y="12" width="84" height="30" rx="2" fill="#161614" stroke="#666016"/>
+      <text x="902" y="31" text-anchor="middle" fill="#f5f7ff">100 / PG</text>
+
+      <rect x="950" y="12" width="104" height="30" rx="2" fill="#161614" stroke="#666016"/>
+      <text x="1002" y="31" text-anchor="middle" fill="#f5f7ff">HISTORY (4)</text>
+
+      <rect x="1060" y="12" width="118" height="30" rx="2" fill="#fcee0a" stroke="#fcee0a"/>
+      <text x="1119" y="31" text-anchor="middle" font-weight="700" fill="#05060b">⚡ CP2077 ▾</text>
+    </g>
+  </g>
+
+  <!-- Gallery Row 1 -->
+  
+    <g>
+      <polygon points="22,74 300,74 300,432 286,446 22,446" fill="#0b0d15" stroke="#524d16" filter="url(#shadow)"/>
+      <g clip-path="url(#clip0)"><rect x="22" y="74" width="278" height="194" fill="url(#artHarbour)"/><circle cx="230" cy="132" r="30" fill="#fde047" opacity="0.88"/><path d="M22 208 Q97 186 167 206 T300 196 L300 268 L22 268 Z" fill="#0b132b" opacity="0.82"/><rect x="50" y="168" width="20" height="52" rx="2" fill="#1e293b"/><rect x="76" y="150" width="24" height="70" rx="2" fill="#0f172a"/><rect x="186" y="156" width="26" height="64" rx="2" fill="#0f172a"/><path d="M22 228 Q112 220 192 229 T300 224" stroke="#38bdf8" stroke-width="2" fill="none" opacity="0.55"/></g>
+      <rect x="22" y="74" width="278" height="2.5" fill="#fcee0a"/>
+      <text x="34" y="288" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" font-size="11" fill="#00f0ff">SAMPLE_001.HEIC</text>
+      <text x="34" y="305" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" font-size="10.5" fill="#8b9bb4">2026-12-18 17:42:10</text>
+      <text x="34" y="328" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" font-size="13" font-weight="600" fill="#f5f7ff">Harbour sunset view</text>
+      <rect x="34" y="342" width="154" height="24" rx="2" fill="#2b0b17" stroke="#940d30"/>
+      <text x="43" y="358" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" font-size="11" fill="#ff4d79">♥ Liked by Alice, David</text>
+      <rect x="34" y="380" width="254" height="52" rx="2" fill="#0c1922" stroke="#36361c"/><rect x="34" y="380" width="3" height="52" fill="#fcee0a"/><text x="44" y="398" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" font-size="9.5" font-weight="700" fill="#fcee0a">COMMENTS</text><text x="44" y="418" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" font-size="11" fill="#f5f7ff"><tspan font-weight="700" fill="#00f0ff">Alice:</tspan> Great sunset colors!</text>
+    </g>
+    <g>
+      <polygon points="315,74 593,74 593,432 579,446 315,446" fill="#0b0d15" stroke="#524d16" filter="url(#shadow)"/>
+      <g clip-path="url(#clip1)"><rect x="315" y="74" width="278" height="194" fill="url(#artWarm)"/><circle cx="454" cy="176" r="54" fill="#fef3c7" opacity="0.18"/><circle cx="454" cy="176" r="38" fill="#fbbf24" opacity="0.28"/><circle cx="454" cy="176" r="24" fill="#fef9c3" opacity="0.72"/><rect x="549" y="224" width="32" height="32" rx="2" fill="#05060b" fill-opacity="0.86" stroke="#fcee0a"/><path d="M562 234 L572 240 L562 246 Z" fill="#fcee0a"/></g>
+      <rect x="315" y="74" width="278" height="2.5" fill="#fcee0a"/>
+      <text x="327" y="288" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" font-size="11" fill="#00f0ff">SAMPLE_002.MOV</text>
+      <text x="327" y="305" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" font-size="10.5" fill="#8b9bb4">2026-12-16 11:15:04</text>
+      <text x="327" y="328" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" font-size="13" font-weight="600" fill="#f5f7ff">Morning dim sum clip</text>
+      <rect x="327" y="342" width="154" height="24" rx="2" fill="#2b0b17" stroke="#940d30"/>
+      <text x="336" y="358" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" font-size="11" fill="#ff4d79">♥ Liked by Grandma, Mei</text>
+      <rect x="327" y="380" width="254" height="52" rx="2" fill="#0c1922" stroke="#36361c"/><rect x="327" y="380" width="3" height="52" fill="#fcee0a"/><text x="337" y="398" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" font-size="9.5" font-weight="700" fill="#fcee0a">COMMENTS</text><text x="337" y="418" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" font-size="11" fill="#f5f7ff"><tspan font-weight="700" fill="#00f0ff">Mei:</tspan> Save some for me!</text>
+    </g>
+    <g>
+      <polygon points="608,74 886,74 886,432 872,446 608,446" fill="#0b0d15" stroke="#524d16" filter="url(#shadow)"/>
+      <g clip-path="url(#clip2)"><rect x="608" y="74" width="278" height="194" fill="url(#artNeon)"/><rect x="642" y="106" width="36" height="92" rx="4" fill="#ec4899" opacity="0.34" stroke="#f472b6" stroke-width="1.5"/><rect x="692" y="122" width="30" height="76" rx="4" fill="#06b6d4" opacity="0.32" stroke="#22d3ee" stroke-width="1.5"/><rect x="790" y="100" width="44" height="98" rx="4" fill="#fcee0a" opacity="0.24" stroke="#fcee0a" stroke-width="1.5"/><line x1="608" y1="208" x2="886" y2="208" stroke="#22d3ee" stroke-width="1.5" opacity="0.55"/></g>
+      <rect x="608" y="74" width="278" height="2.5" fill="#fcee0a"/>
+      <text x="620" y="288" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" font-size="11" fill="#00f0ff">SAMPLE_003.JPG</text>
+      <text x="620" y="305" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" font-size="10.5" fill="#8b9bb4">2026-11-04 19:22:31</text>
+      <text x="620" y="328" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" font-size="13" font-weight="600" fill="#f5f7ff">Neon rain reflections</text>
+      <rect x="620" y="342" width="154" height="24" rx="2" fill="#2b0b17" stroke="#940d30"/>
+      <text x="629" y="358" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" font-size="11" fill="#ff4d79">♥ Liked by Ken, Alice, Tom</text>
+      <rect x="620" y="380" width="254" height="52" rx="2" fill="#0c1922" stroke="#36361c"/><rect x="620" y="380" width="3" height="52" fill="#fcee0a"/><text x="630" y="398" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" font-size="9.5" font-weight="700" fill="#fcee0a">COMMENTS</text><text x="630" y="418" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" font-size="11" fill="#f5f7ff"><tspan font-weight="700" fill="#00f0ff">Ken:</tspan> Night city vibes!</text>
+    </g>
+    <g>
+      <polygon points="901,74 1179,74 1179,432 1165,446 901,446" fill="#0b0d15" stroke="#524d16" filter="url(#shadow)"/>
+      <g clip-path="url(#clip3)"><rect x="901" y="74" width="278" height="194" fill="url(#artRaw)"/><rect x="1012" y="142" width="56" height="22" rx="2" fill="#24220a" stroke="#00a6b3"/><text x="1040" y="157" text-anchor="middle" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" font-size="11" font-weight="700" fill="#fcee0a">RAW</text><text x="1040" y="188" text-anchor="middle" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" font-size="11.5" fill="#f5f7ff">Download RAW: SAMPLE_004.DNG</text></g>
+      <rect x="901" y="74" width="278" height="2.5" fill="#fcee0a"/>
+      <text x="913" y="288" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" font-size="11" fill="#00f0ff">SAMPLE_004.DNG</text>
+      <text x="913" y="305" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" font-size="10.5" fill="#8b9bb4">2026-11-02 07:08:12</text>
+      <text x="913" y="328" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" font-size="13" font-weight="600" fill="#f5f7ff">Dawn ProRAW capture</text>
+      <rect x="913" y="342" width="154" height="24" rx="2" fill="#2b0b17" stroke="#940d30"/>
+      <text x="922" y="358" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" font-size="11" fill="#ff4d79">♥ Liked by Alice</text>
+      
+    </g>
+
+  <!-- Gallery Row 2 (peek) -->
+  
+    <g opacity="0.92">
+      <rect x="22" y="462" width="278" height="228" rx="2" fill="#0b0d15" stroke="#524d16"/>
+      <rect x="23" y="463" width="276" height="175" rx="1" fill="#064e3b"/>
+      <circle cx="162" cy="552" r="54" fill="#059669" opacity="0.55"/>
+      <rect x="22" y="462" width="278" height="2.5" fill="#fcee0a"/>
+      <text x="34" y="660" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" font-size="11" fill="#00f0ff">SAMPLE_005.JPG</text>
+      <text x="34" y="677" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" font-size="10.5" fill="#8b9bb4">2025-08-14 16:40:00</text>
+    </g>
+    <g opacity="0.92">
+      <rect x="315" y="462" width="278" height="228" rx="2" fill="#0b0d15" stroke="#524d16"/>
+      <rect x="316" y="463" width="276" height="175" rx="1" fill="#083344"/>
+      <circle cx="455" cy="552" r="54" fill="#0284c7" opacity="0.55"/>
+      <rect x="315" y="462" width="278" height="2.5" fill="#fcee0a"/>
+      <text x="327" y="660" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" font-size="11" fill="#00f0ff">SAMPLE_006.JPG</text>
+      <text x="327" y="677" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" font-size="10.5" fill="#8b9bb4">2025-07-14 16:40:00</text>
+    </g>
+    <g opacity="0.92">
+      <rect x="608" y="462" width="278" height="228" rx="2" fill="#0b0d15" stroke="#524d16"/>
+      <rect x="609" y="463" width="276" height="175" rx="1" fill="#2e1065"/>
+      <circle cx="748" cy="552" r="54" fill="#9d174d" opacity="0.55"/>
+      <rect x="608" y="462" width="278" height="2.5" fill="#fcee0a"/>
+      <text x="620" y="660" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" font-size="11" fill="#00f0ff">SAMPLE_007.JPG</text>
+      <text x="620" y="677" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" font-size="10.5" fill="#8b9bb4">2025-06-14 16:40:00</text>
+    </g>
+    <g opacity="0.92">
+      <rect x="901" y="462" width="278" height="228" rx="2" fill="#0b0d15" stroke="#524d16"/>
+      <rect x="902" y="463" width="276" height="175" rx="1" fill="#4c0519"/>
+      <circle cx="1041" cy="552" r="54" fill="#be185d" opacity="0.55"/>
+      <rect x="901" y="462" width="278" height="2.5" fill="#fcee0a"/>
+      <text x="913" y="660" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" font-size="11" fill="#00f0ff">SAMPLE_008.JPG</text>
+      <text x="913" y="677" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" font-size="10.5" fill="#8b9bb4">2025-05-14 16:40:00</text>
+    </g>
+
+  <!-- Floating Bottom Dock -->
+  <g filter="url(#dockShadow)" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" font-size="11.5" font-weight="600">
+    <rect x="404" y="636" width="392" height="46" rx="2" fill="#0c0f18" stroke="#8f8816"/>
+    <rect x="416" y="644" width="56" height="30" rx="2" fill="#161614" stroke="#666016" opacity="0.5"/>
+    <text x="444" y="663" text-anchor="middle" fill="#8b9bb4">PREV</text>
+    <text x="498" y="663" text-anchor="middle" fill="#8b9bb4">PAGE</text>
+    <rect x="524" y="644" width="44" height="30" rx="2" fill="#161614" stroke="#666016"/>
+    <text x="546" y="663" text-anchor="middle" fill="#f5f7ff">1</text>
+    <text x="594" y="663" text-anchor="middle" fill="#00f0ff">OF 2</text>
+    <rect x="620" y="644" width="56" height="30" rx="2" fill="#161614" stroke="#666016"/>
+    <text x="648" y="663" text-anchor="middle" fill="#f5f7ff">NEXT</text>
+    <line x1="688" y1="649" x2="688" y2="669" stroke="#666016"/>
+    <rect x="700" y="644" width="84" height="30" rx="2" fill="url(#topBtnGrad)"/>
+    <text x="742" y="663" text-anchor="middle" font-weight="700" fill="#05060b">↑ TOP</text>
+  </g>
+</svg>

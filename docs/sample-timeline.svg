@@ -1,0 +1,193 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="700" viewBox="0 0 1200 700">
+  <defs>
+    <radialGradient id="g1" cx="10%" cy="0%" r="55%">
+      <stop offset="0%" stop-color="#0071e3" stop-opacity="0.11"/>
+      <stop offset="100%" stop-color="#0071e3" stop-opacity="0"/>
+    </radialGradient>
+    <radialGradient id="g2" cx="92%" cy="0%" r="50%">
+      <stop offset="0%" stop-color="#06b6d4" stop-opacity="0.10"/>
+      <stop offset="100%" stop-color="#06b6d4" stop-opacity="0"/>
+    </radialGradient>
+    <radialGradient id="g3" cx="50%" cy="100%" r="50%">
+      <stop offset="0%" stop-color="#6366f1" stop-opacity="0.07"/>
+      <stop offset="100%" stop-color="#6366f1" stop-opacity="0"/>
+    </radialGradient>
+    <linearGradient id="barGrad" x1="0" y1="0" x2="1" y2="0">
+      <stop offset="0%" stop-color="#0071e3"/>
+      <stop offset="50%" stop-color="#06b6d4"/>
+      <stop offset="100%" stop-color="#0071e3"/>
+    </linearGradient>
+    <linearGradient id="topBtnGrad" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#0071e3"/>
+      <stop offset="100%" stop-color="#06b6d4"/>
+    </linearGradient>
+    <linearGradient id="artHarbour" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#0f172a"/><stop offset="100%" stop-color="#1e3a8a"/>
+    </linearGradient>
+    <linearGradient id="artWarm" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#1c1917"/><stop offset="100%" stop-color="#78350f"/>
+    </linearGradient>
+    <linearGradient id="artNeon" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#090418"/><stop offset="100%" stop-color="#1e1b4b"/>
+    </linearGradient>
+    <linearGradient id="artRaw" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#e2e8f0"/><stop offset="100%" stop-color="#cbd5e1"/>
+    </linearGradient>
+    <filter id="shadow" x="-8%" y="-8%" width="116%" height="122%">
+      <feDropShadow dx="0" dy="5" stdDeviation="6" flood-color="#000000" flood-opacity="0.16"/>
+    </filter>
+    <filter id="dockShadow" x="-12%" y="-12%" width="124%" height="136%">
+      <feDropShadow dx="0" dy="10" stdDeviation="12" flood-color="#000000" flood-opacity="0.28"/>
+    </filter>
+    <clipPath id="clip0"><rect x="22" y="74" width="278" height="194" rx="12"/></clipPath>
+    <clipPath id="clip1"><rect x="315" y="74" width="278" height="194" rx="12"/></clipPath>
+    <clipPath id="clip2"><rect x="608" y="74" width="278" height="194" rx="12"/></clipPath>
+    <clipPath id="clip3"><rect x="901" y="74" width="278" height="194" rx="12"/></clipPath>
+  </defs>
+
+  <!-- Backdrop -->
+  <rect width="1200" height="700" fill="#eef2f8"/>
+  <rect width="1200" height="700" fill="url(#g1)"/>
+  <rect width="1200" height="700" fill="url(#g2)"/>
+  <rect width="1200" height="700" fill="url(#g3)"/>
+  
+
+  <!-- Single-line Topbar -->
+  <g>
+    <rect x="0" y="0" width="1200" height="54" fill="#ffffff" fill-opacity="0.86"/>
+    
+    <line x1="0" y1="54" x2="1200" y2="54" stroke="#d7dde8"/>
+    <rect x="0" y="53" width="1200" height="1.5" fill="url(#barGrad)" opacity="0.65"/>
+
+    <!-- Brand + Count Pill -->
+    <text x="18" y="32" font-family="-apple-system, BlinkMacSystemFont, sans-serif" font-size="15.5" font-weight="700" fill="#0f172a">Shared Album Timeline</text>
+    <rect x="212" y="16" width="76" height="22" rx="11" fill="#e4f0fc" stroke="#bfd9f7"/>
+    <circle cx="224" cy="27" r="3" fill="#06b6d4"/>
+    <text x="233" y="31" font-family="-apple-system, BlinkMacSystemFont, sans-serif" font-size="10.5" font-weight="600" fill="#0071e3">8 items</text>
+
+    <!-- Single-line Controls -->
+    <g font-family="-apple-system, BlinkMacSystemFont, sans-serif" font-size="11" font-weight="500">
+      <rect x="394" y="12" width="102" height="30" rx="8" fill="#ffffff" stroke="#d5dce6"/>
+      <text x="405" y="31" fill="#0f172a">All albums</text>
+      <text x="486" y="31" text-anchor="end" fill="#5b667a">▾</text>
+
+      <rect x="502" y="12" width="96" height="30" rx="8" fill="#ffffff" stroke="#d5dce6"/>
+      <text x="513" y="31" fill="#0f172a">All years</text>
+      <text x="588" y="31" text-anchor="end" fill="#5b667a">▾</text>
+
+      <rect x="604" y="12" width="96" height="30" rx="8" fill="#ffffff" stroke="#d5dce6"/>
+      <text x="615" y="31" fill="#0f172a">All types</text>
+      <text x="690" y="31" text-anchor="end" fill="#5b667a">▾</text>
+
+      <rect x="706" y="12" width="148" height="30" rx="8" fill="#ffffff" stroke="#d5dce6"/>
+      <text x="718" y="31" fill="#5b667a">Search…</text>
+
+      <rect x="860" y="12" width="84" height="30" rx="8" fill="#ffffff" stroke="#d5dce6"/>
+      <text x="902" y="31" text-anchor="middle" fill="#0f172a">100 / pg</text>
+
+      <rect x="950" y="12" width="104" height="30" rx="8" fill="#ffffff" stroke="#d5dce6"/>
+      <text x="1002" y="31" text-anchor="middle" fill="#0f172a">History (4)</text>
+
+      <rect x="1060" y="12" width="118" height="30" rx="8" fill="#ffffff" stroke="#d5dce6"/>
+      <text x="1119" y="31" text-anchor="middle" font-weight="700" fill="#0f172a">☀ Light ▾</text>
+    </g>
+  </g>
+
+  <!-- Gallery Row 1 -->
+  
+    <g>
+      <rect x="22" y="74" width="278" height="372" rx="12" fill="#ffffff" stroke="#d8dfe9" filter="url(#shadow)"/>
+      <g clip-path="url(#clip0)"><rect x="22" y="74" width="278" height="194" fill="url(#artHarbour)"/><circle cx="230" cy="132" r="30" fill="#fde047" opacity="0.88"/><path d="M22 208 Q97 186 167 206 T300 196 L300 268 L22 268 Z" fill="#0b132b" opacity="0.82"/><rect x="50" y="168" width="20" height="52" rx="2" fill="#1e293b"/><rect x="76" y="150" width="24" height="70" rx="2" fill="#0f172a"/><rect x="186" y="156" width="26" height="64" rx="2" fill="#0f172a"/><path d="M22 228 Q112 220 192 229 T300 224" stroke="#38bdf8" stroke-width="2" fill="none" opacity="0.55"/></g>
+      
+      <text x="34" y="288" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" font-size="11" fill="#5b667a">SAMPLE_001.HEIC</text>
+      <text x="34" y="305" font-family="-apple-system, BlinkMacSystemFont, sans-serif" font-size="10.5" fill="#64748b">2026-12-18 17:42:10</text>
+      <text x="34" y="328" font-family="-apple-system, BlinkMacSystemFont, sans-serif" font-size="13" font-weight="600" fill="#0f172a">Harbour sunset view</text>
+      <rect x="34" y="342" width="154" height="24" rx="8" fill="#fdecef" stroke="#f9c6d0"/>
+      <text x="43" y="358" font-family="-apple-system, BlinkMacSystemFont, sans-serif" font-size="11" fill="#e11d48">♥ Liked by Alice, David</text>
+      <rect x="34" y="380" width="254" height="52" rx="8" fill="#f3f6fa" stroke="#e2e8f0"/><rect x="34" y="380" width="3" height="52" fill="#0071e3"/><text x="44" y="398" font-family="-apple-system, BlinkMacSystemFont, sans-serif" font-size="9.5" font-weight="700" fill="#5b667a">COMMENTS</text><text x="44" y="418" font-family="-apple-system, BlinkMacSystemFont, sans-serif" font-size="11" fill="#0f172a"><tspan font-weight="700" fill="#0071e3">Alice:</tspan> Great sunset colors!</text>
+    </g>
+    <g>
+      <rect x="315" y="74" width="278" height="372" rx="12" fill="#ffffff" stroke="#d8dfe9" filter="url(#shadow)"/>
+      <g clip-path="url(#clip1)"><rect x="315" y="74" width="278" height="194" fill="url(#artWarm)"/><circle cx="454" cy="176" r="54" fill="#fef3c7" opacity="0.18"/><circle cx="454" cy="176" r="38" fill="#fbbf24" opacity="0.28"/><circle cx="454" cy="176" r="24" fill="#fef9c3" opacity="0.72"/><rect x="549" y="224" width="32" height="32" rx="16" fill="#0f172a" fill-opacity="0.62" stroke="#ffffff"/><path d="M562 234 L572 240 L562 246 Z" fill="#ffffff"/></g>
+      
+      <text x="327" y="288" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" font-size="11" fill="#5b667a">SAMPLE_002.MOV</text>
+      <text x="327" y="305" font-family="-apple-system, BlinkMacSystemFont, sans-serif" font-size="10.5" fill="#64748b">2026-12-16 11:15:04</text>
+      <text x="327" y="328" font-family="-apple-system, BlinkMacSystemFont, sans-serif" font-size="13" font-weight="600" fill="#0f172a">Morning dim sum clip</text>
+      <rect x="327" y="342" width="154" height="24" rx="8" fill="#fdecef" stroke="#f9c6d0"/>
+      <text x="336" y="358" font-family="-apple-system, BlinkMacSystemFont, sans-serif" font-size="11" fill="#e11d48">♥ Liked by Grandma, Mei</text>
+      <rect x="327" y="380" width="254" height="52" rx="8" fill="#f3f6fa" stroke="#e2e8f0"/><rect x="327" y="380" width="3" height="52" fill="#0071e3"/><text x="337" y="398" font-family="-apple-system, BlinkMacSystemFont, sans-serif" font-size="9.5" font-weight="700" fill="#5b667a">COMMENTS</text><text x="337" y="418" font-family="-apple-system, BlinkMacSystemFont, sans-serif" font-size="11" fill="#0f172a"><tspan font-weight="700" fill="#0071e3">Mei:</tspan> Save some for me!</text>
+    </g>
+    <g>
+      <rect x="608" y="74" width="278" height="372" rx="12" fill="#ffffff" stroke="#d8dfe9" filter="url(#shadow)"/>
+      <g clip-path="url(#clip2)"><rect x="608" y="74" width="278" height="194" fill="url(#artNeon)"/><rect x="642" y="106" width="36" height="92" rx="4" fill="#ec4899" opacity="0.34" stroke="#f472b6" stroke-width="1.5"/><rect x="692" y="122" width="30" height="76" rx="4" fill="#06b6d4" opacity="0.32" stroke="#22d3ee" stroke-width="1.5"/><rect x="790" y="100" width="44" height="98" rx="4" fill="#fcee0a" opacity="0.24" stroke="#fcee0a" stroke-width="1.5"/><line x1="608" y1="208" x2="886" y2="208" stroke="#22d3ee" stroke-width="1.5" opacity="0.55"/></g>
+      
+      <text x="620" y="288" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" font-size="11" fill="#5b667a">SAMPLE_003.JPG</text>
+      <text x="620" y="305" font-family="-apple-system, BlinkMacSystemFont, sans-serif" font-size="10.5" fill="#64748b">2026-11-04 19:22:31</text>
+      <text x="620" y="328" font-family="-apple-system, BlinkMacSystemFont, sans-serif" font-size="13" font-weight="600" fill="#0f172a">Neon rain reflections</text>
+      <rect x="620" y="342" width="154" height="24" rx="8" fill="#fdecef" stroke="#f9c6d0"/>
+      <text x="629" y="358" font-family="-apple-system, BlinkMacSystemFont, sans-serif" font-size="11" fill="#e11d48">♥ Liked by Ken, Alice, Tom</text>
+      <rect x="620" y="380" width="254" height="52" rx="8" fill="#f3f6fa" stroke="#e2e8f0"/><rect x="620" y="380" width="3" height="52" fill="#0071e3"/><text x="630" y="398" font-family="-apple-system, BlinkMacSystemFont, sans-serif" font-size="9.5" font-weight="700" fill="#5b667a">COMMENTS</text><text x="630" y="418" font-family="-apple-system, BlinkMacSystemFont, sans-serif" font-size="11" fill="#0f172a"><tspan font-weight="700" fill="#0071e3">Ken:</tspan> Night city vibes!</text>
+    </g>
+    <g>
+      <rect x="901" y="74" width="278" height="372" rx="12" fill="#ffffff" stroke="#d8dfe9" filter="url(#shadow)"/>
+      <g clip-path="url(#clip3)"><rect x="901" y="74" width="278" height="194" fill="url(#artRaw)"/><rect x="1012" y="142" width="56" height="22" rx="8" fill="#e4f0fc" stroke="#bfd9f7"/><text x="1040" y="157" text-anchor="middle" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" font-size="11" font-weight="700" fill="#0071e3">RAW</text><text x="1040" y="188" text-anchor="middle" font-family="-apple-system, BlinkMacSystemFont, sans-serif" font-size="11.5" fill="#0f172a">Download RAW: SAMPLE_004.DNG</text></g>
+      
+      <text x="913" y="288" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" font-size="11" fill="#5b667a">SAMPLE_004.DNG</text>
+      <text x="913" y="305" font-family="-apple-system, BlinkMacSystemFont, sans-serif" font-size="10.5" fill="#64748b">2026-11-02 07:08:12</text>
+      <text x="913" y="328" font-family="-apple-system, BlinkMacSystemFont, sans-serif" font-size="13" font-weight="600" fill="#0f172a">Dawn ProRAW capture</text>
+      <rect x="913" y="342" width="154" height="24" rx="8" fill="#fdecef" stroke="#f9c6d0"/>
+      <text x="922" y="358" font-family="-apple-system, BlinkMacSystemFont, sans-serif" font-size="11" fill="#e11d48">♥ Liked by Alice</text>
+      
+    </g>
+
+  <!-- Gallery Row 2 (peek) -->
+  
+    <g opacity="0.92">
+      <rect x="22" y="462" width="278" height="228" rx="12" fill="#ffffff" stroke="#d8dfe9"/>
+      <rect x="23" y="463" width="276" height="175" rx="11" fill="#064e3b"/>
+      <circle cx="162" cy="552" r="54" fill="#059669" opacity="0.55"/>
+      
+      <text x="34" y="660" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" font-size="11" fill="#5b667a">SAMPLE_005.JPG</text>
+      <text x="34" y="677" font-family="-apple-system, BlinkMacSystemFont, sans-serif" font-size="10.5" fill="#64748b">2025-08-14 16:40:00</text>
+    </g>
+    <g opacity="0.92">
+      <rect x="315" y="462" width="278" height="228" rx="12" fill="#ffffff" stroke="#d8dfe9"/>
+      <rect x="316" y="463" width="276" height="175" rx="11" fill="#083344"/>
+      <circle cx="455" cy="552" r="54" fill="#0284c7" opacity="0.55"/>
+      
+      <text x="327" y="660" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" font-size="11" fill="#5b667a">SAMPLE_006.JPG</text>
+      <text x="327" y="677" font-family="-apple-system, BlinkMacSystemFont, sans-serif" font-size="10.5" fill="#64748b">2025-07-14 16:40:00</text>
+    </g>
+    <g opacity="0.92">
+      <rect x="608" y="462" width="278" height="228" rx="12" fill="#ffffff" stroke="#d8dfe9"/>
+      <rect x="609" y="463" width="276" height="175" rx="11" fill="#2e1065"/>
+      <circle cx="748" cy="552" r="54" fill="#9d174d" opacity="0.55"/>
+      
+      <text x="620" y="660" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" font-size="11" fill="#5b667a">SAMPLE_007.JPG</text>
+      <text x="620" y="677" font-family="-apple-system, BlinkMacSystemFont, sans-serif" font-size="10.5" fill="#64748b">2025-06-14 16:40:00</text>
+    </g>
+    <g opacity="0.92">
+      <rect x="901" y="462" width="278" height="228" rx="12" fill="#ffffff" stroke="#d8dfe9"/>
+      <rect x="902" y="463" width="276" height="175" rx="11" fill="#4c0519"/>
+      <circle cx="1041" cy="552" r="54" fill="#be185d" opacity="0.55"/>
+      
+      <text x="913" y="660" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" font-size="11" fill="#5b667a">SAMPLE_008.JPG</text>
+      <text x="913" y="677" font-family="-apple-system, BlinkMacSystemFont, sans-serif" font-size="10.5" fill="#64748b">2025-05-14 16:40:00</text>
+    </g>
+
+  <!-- Floating Bottom Dock -->
+  <g filter="url(#dockShadow)" font-family="-apple-system, BlinkMacSystemFont, sans-serif" font-size="11.5" font-weight="600">
+    <rect x="404" y="636" width="392" height="46" rx="24" fill="#ffffff" stroke="#d2d9e4"/>
+    <rect x="416" y="644" width="56" height="30" rx="24" fill="#ffffff" stroke="#d5dce6" opacity="0.5"/>
+    <text x="444" y="663" text-anchor="middle" fill="#5b667a">Prev</text>
+    <text x="498" y="663" text-anchor="middle" fill="#5b667a">Page</text>
+    <rect x="524" y="644" width="44" height="30" rx="24" fill="#ffffff" stroke="#d5dce6"/>
+    <text x="546" y="663" text-anchor="middle" fill="#0f172a">1</text>
+    <text x="594" y="663" text-anchor="middle" fill="#5b667a">of 2</text>
+    <rect x="620" y="644" width="56" height="30" rx="24" fill="#ffffff" stroke="#d5dce6"/>
+    <text x="648" y="663" text-anchor="middle" fill="#0f172a">Next</text>
+    <line x1="688" y1="649" x2="688" y2="669" stroke="#d5dce6"/>
+    <rect x="700" y="644" width="84" height="30" rx="24" fill="url(#topBtnGrad)"/>
+    <text x="742" y="663" text-anchor="middle" font-weight="700" fill="#ffffff">↑ Top</text>
+  </g>
+</svg>
