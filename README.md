@@ -137,7 +137,7 @@ python3 -m venv .venv
 .venv/bin/python -m pip install -e '.[test]'
 ```
 
-Create an album configuration:
+Create or add an album configuration (running `setup` again adds to `albums.json` without overwriting earlier albums; omit `--album-name` to pick from detected Shared Albums):
 
 ```bash
 .venv/bin/apple-share-album-backup setup --album-name "Family"
@@ -162,7 +162,11 @@ Create an album configuration:
 For multiple albums:
 
 ```bash
+# Back up one album
 .venv/bin/apple-share-album-backup backup --album-id family
+
+# Back up all configured albums
+.venv/bin/apple-share-album-backup backup --all
 ```
 
 After a backup:

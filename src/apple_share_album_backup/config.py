@@ -1,6 +1,18 @@
+import hashlib
 import json
 import re
 from pathlib import Path
+
+
+def slugify_album_id(album_name: str) -> str:
+    cleaned = album_name.strip()
+    if not cleaned:
+        raise ValueError("album ID cannot be empty")
+    slug = re.sub(r"[^a-z0-9]+", "-", cleaned.lower()).strip("-")
+    if slug:
+        return slug
+    digest = hashlib.sha256(cleaned.encode("utf-8")).hexdigest()[:8]
+    return f"album-{digest}"
 
 
 def load_albums(config_path: Path | str) -> list[dict]:
@@ -35,12 +47,12 @@ def create_album_setup(
     backup_root: Path | str = ".",
 ) -> dict:
     config_path = Path(config_path).expanduser()
-    album_id = album_id or re.sub(r"[^a-z0-9]+", "-", album_name.lower()).strip("-")
-    if not album_id:
+    resolved_id = album_id.strip() if album_id else slugify_album_id(album_name)
+    if not resolved_id:
         raise ValueError("album ID cannot be empty")
 
     album_entry: dict[str, str] = {
-        "id": album_id,
+        "id": resolved_id,
         "name": album_name,
     }
     if export_path:
@@ -55,15 +67,33 @@ def create_album_setup(
         album_entry["export_path"] = str(resolved_export)
         created_dir = resolved_export
     else:
-        created_dir = Path(backup_root).expanduser() / "albums" / album_id / "media"
+        created_dir = Path(backup_root).expanduser() / "albums" / resolved_id / "media"
         created_dir.mkdir(parents=True, exist_ok=True)
 
+    existing_albums: list[dict] = []
+    if config_path.is_file():
+        data = json.loads(config_path.read_text(encoding="utf-8"))
+        raw_albums = data.get("albums")
+        if not isinstance(raw_albums, list):
+            raise ValueError("albums.json must contain an 'albums' list")
+        existing_albums = [dict(item) for item in raw_albums if isinstance(item, dict)]
+
+    updated = False
+    for index, item in enumerate(existing_albums):
+        if str(item.get("id")) == resolved_id:
+            existing_albums[index] = album_entry
+            updated = True
+            break
+    if not updated:
+        existing_albums.append(album_entry)
+
+    config_path.parent.mkdir(parents=True, exist_ok=True)
     config_path.write_text(
-        json.dumps({"albums": [album_entry]}, indent=2),
+        json.dumps({"albums": existing_albums}, indent=2, ensure_ascii=False),
         encoding="utf-8",
     )
     return {
-        "id": album_id,
+        "id": resolved_id,
         "name": album_name,
         "export_path": album_entry.get("export_path"),
         "media_path": str(created_dir),

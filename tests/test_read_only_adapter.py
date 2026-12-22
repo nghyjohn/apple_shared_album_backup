@@ -111,3 +111,17 @@ def test_parse_export_report_keeps_exported_and_skipped_media_only(tmp_path: Pat
     active = parse_export_report(report, export_dir)
 
     assert active == {"IMG_0001.JPG", "IMG_0002.HEIC"}
+
+
+def test_export_shared_album_uses_packaged_metadata_template(tmp_path: Path):
+    calls = []
+
+    def executor(command):
+        calls.append(command)
+        return subprocess.CompletedProcess(command, 0, "", "")
+
+    export_shared_album("Family", tmp_path / "Family", runner=executor)
+    template_arg = calls[0][calls[0].index("--description-template") + 1]
+    template_path = Path(template_arg.removeprefix("{function:").split("::", 1)[0])
+    assert template_path.is_file()
+    assert template_path.parent.name == "apple_share_album_backup"

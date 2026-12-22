@@ -5,15 +5,35 @@ import sys
 from dataclasses import dataclass
 from pathlib import Path
 
+from .macos import Runner, find_osxphotos, list_albums
+
 
 @dataclass(frozen=True)
 class PreflightCheck:
     name: str
     ok: bool
     detail: str
+    optional: bool = False
 
 
-def _check(config_path: Path, album_name: str | None, export_path: str | None) -> list[PreflightCheck]:
+def _match_album_name(album_name: str, candidates: list[str]) -> str | None:
+    for candidate in candidates:
+        if candidate == album_name:
+            return candidate
+    target = album_name.lower()
+    for candidate in candidates:
+        if candidate.lower() == target:
+            return candidate
+    return None
+
+
+def _check(
+    config_path: Path,
+    album_name: str | None,
+    export_path: str | None,
+    *,
+    runner: Runner = subprocess.run,
+) -> list[PreflightCheck]:
     checks = []
 
     checks.append(PreflightCheck(
@@ -22,8 +42,7 @@ def _check(config_path: Path, album_name: str | None, export_path: str | None) -
         "macOS" if sys.platform == "darwin" else f"{sys.platform} is unsupported",
     ))
 
-    sibling_osxphotos = Path(sys.executable).with_name("osxphotos")
-    osxphotos = sibling_osxphotos if sibling_osxphotos.is_file() else shutil.which("osxphotos")
+    osxphotos = find_osxphotos()
     checks.append(PreflightCheck(
         "osxphotos",
         osxphotos is not None,
@@ -41,6 +60,7 @@ def _check(config_path: Path, album_name: str | None, export_path: str | None) -
         "ffmpeg",
         ffmpeg is not None,
         str(ffmpeg) if ffmpeg else "optional; MOV browser renditions will be unavailable",
+        optional=True,
     ))
 
     checks.append(PreflightCheck(
@@ -49,27 +69,39 @@ def _check(config_path: Path, album_name: str | None, export_path: str | None) -
         str(config_path) if config_path.is_file() else f"{config_path} does not exist",
     ))
 
+    shared_album_ok = False
     if album_name:
-        try:
-            album_check = subprocess.run(
-                [osxphotos, "albums", "--json"],
-                capture_output=True,
-                text=True,
-            ) if osxphotos else None
-            album_visible = bool(
-                album_check
-                and album_check.returncode == 0
-                and album_name.lower() in album_check.stdout.lower()
-            )
+        shared_albums, regular_albums, error = list_albums(
+            executable=osxphotos,
+            runner=runner,
+        )
+        if shared_albums is None:
             checks.append(PreflightCheck(
                 "Shared Album",
-                album_visible,
-                f"{album_name} was found in osxphotos album listing"
-                if album_visible
-                else f"{album_name} was not found or Photos database access failed",
+                False,
+                f"unable to list Shared Albums from Photos ({error})",
             ))
-        except OSError as error:
-            checks.append(PreflightCheck("Shared Album", False, str(error)))
+        else:
+            matched_shared = _match_album_name(album_name, shared_albums)
+            if matched_shared is not None:
+                shared_album_ok = True
+                checks.append(PreflightCheck(
+                    "Shared Album",
+                    True,
+                    f"{matched_shared} was found in osxphotos Shared Albums",
+                ))
+            else:
+                matched_regular = _match_album_name(album_name, regular_albums or [])
+                if matched_regular is not None:
+                    detail = (
+                        f"'{album_name}' is a regular album, not a Shared Album"
+                    )
+                elif shared_albums:
+                    available = ", ".join(sorted(shared_albums))
+                    detail = f"'{album_name}' was not found in Shared Albums (available: {available})"
+                else:
+                    detail = f"'{album_name}' was not found; no Shared Albums were returned by osxphotos"
+                checks.append(PreflightCheck("Shared Album", False, detail))
 
     if export_path:
         destination = Path(export_path).expanduser()
@@ -87,11 +119,21 @@ def _check(config_path: Path, album_name: str | None, export_path: str | None) -
 
     if sys.platform == "darwin":
         library = Path.home() / "Pictures" / "Photos Library.photoslibrary"
-        checks.append(PreflightCheck(
-            "Photos library",
-            library.is_dir(),
-            str(library) if library.is_dir() else "No system Photos library found at the default path",
-        ))
+        if library.is_dir():
+            checks.append(PreflightCheck("Photos library", True, str(library)))
+        elif shared_album_ok:
+            checks.append(PreflightCheck(
+                "Photos library",
+                True,
+                "using active non-default Photos library detected by osxphotos",
+            ))
+        else:
+            checks.append(PreflightCheck(
+                "Photos library",
+                False,
+                "No system Photos library found at the default path (custom library paths are still supported by osxphotos)",
+                optional=True,
+            ))
 
     return checks
 
@@ -101,5 +143,6 @@ def run_preflight(
     config_path: Path | str,
     album_name: str | None = None,
     export_path: str | None = None,
+    runner: Runner = subprocess.run,
 ) -> list[PreflightCheck]:
-    return _check(Path(config_path), album_name, export_path)
+    return _check(Path(config_path), album_name, export_path, runner=runner)
