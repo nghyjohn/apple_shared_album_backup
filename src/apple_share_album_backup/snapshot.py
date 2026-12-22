@@ -8,6 +8,7 @@ import subprocess
 import sys
 from datetime import datetime, timezone
 
+from .config import validate_path_segment
 from .icloud import MacPhotosExportAdapter
 
 
@@ -101,6 +102,8 @@ def generate_browser_video(
         "-y",
         "-loglevel",
         "error",
+        "-protocol_whitelist",
+        "file",
         "-i",
         str(video_path),
         "-map",
@@ -142,6 +145,8 @@ class SnapshotService:
         comments: dict[str, list[dict]],
         reactions: dict[str, list[dict]],
     ) -> dict:
+        album_id = validate_path_segment(album_id, "album ID")
+        run_id = validate_path_segment(run_id, "run ID")
         snapshot_dir = self.backup_root / "albums" / album_id / "snapshots" / run_id
         snapshot_dir.mkdir(parents=True, exist_ok=True)
 
@@ -191,6 +196,8 @@ class SnapshotService:
         active_media: set[str] | list[str] | None = None,
         runner=subprocess.run,
     ) -> dict:
+        album_id = validate_path_segment(album_id, "album ID")
+        run_id = validate_path_segment(run_id, "run ID")
         export_root = Path(export_root)
         validation = MacPhotosExportAdapter(export_root).validate_export()
         conversation_path = export_root / "conversation.json"
@@ -223,7 +230,11 @@ class SnapshotService:
                         or sidecar.get("IPTC:Caption-Abstract")
                         or ""
                     )
-                    match = re.search(r"<osxphotos-metadata>(.*?)</osxphotos-metadata>", str(text))
+                    match = re.search(
+                        r"<osxphotos-metadata>(.*?)</osxphotos-metadata>",
+                        str(text),
+                        re.DOTALL,
+                    )
                     if not match:
                         continue
                     metadata = json.loads(match.group(1))
@@ -358,6 +369,8 @@ class SnapshotService:
                                             "-y",
                                             "-loglevel",
                                             "error",
+                                            "-protocol_whitelist",
+                                            "file",
                                             "-i",
                                             str(browser_path),
                                             "-ss",

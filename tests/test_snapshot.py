@@ -200,6 +200,8 @@ def test_generate_browser_video_contract(tmp_path: Path):
     browser = generate_browser_video(video, runner=runner)
 
     assert browser == "IMG_9081.browser.mp4"
+    assert "-protocol_whitelist" in calls[0]
+    assert calls[0][calls[0].index("-protocol_whitelist") + 1] == "file"
     assert "-c:v" in calls[0]
     assert "libx264" in calls[0]
 

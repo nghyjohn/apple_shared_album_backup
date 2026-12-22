@@ -103,10 +103,12 @@ def test_video_cards_do_not_autoplay_and_dialog_clears_media_on_close(tmp_path: 
 
     assert 'controls preload="metadata"' not in index
     assert 'data-media-open' in index
-    assert "dialogPreview.innerHTML = ''" in index
+    assert "dialogPreview.replaceChildren()" in index
     assert "pause();" in index
     assert "removeAttribute('src')" in index
-    assert "`<video controls autoplay src=\"${playback}\"" in index
+    assert "document.createElement('video')" in index
+    assert "dialogPreview.innerHTML =" not in index
+    assert "Content-Security-Policy" in index
 
 
 def test_video_card_uses_available_poster_preview(tmp_path: Path):
@@ -256,3 +258,45 @@ def test_renderer_links_shared_media_and_derived_renditions(tmp_path: Path):
     assert 'src="../albums/baby/derived/abcdef1234567890/IMG_9081.preview.jpg?v=2026-12-21T08-00-00Z"' in index
     assert 'data-source="../../albums/baby/media/IMG_9081.MOV?v=2026-12-21T08-00-00Z"' in history
     assert 'data-playback="../../albums/baby/derived/abcdef1234567890/IMG_9081.browser.mp4?v=2026-12-21T08-00-00Z"' in history
+
+
+def test_renderer_ignores_asset_paths_outside_album_directory(tmp_path: Path):
+    secret = tmp_path / "secret.jpg"
+    secret.write_bytes(b"secret")
+
+    album = tmp_path / "albums" / "baby"
+    snapshot = album / "snapshots" / "2026-12-21T08-00-00Z"
+    snapshot.mkdir(parents=True)
+    (snapshot / "manifest.json").write_text(
+        '{"album_id":"baby","album_name":"Baby","run_id":"2026-12-21T08-00-00Z","media_count":2,"removals":[]}'
+    )
+    (snapshot / "traversal.json").write_text(
+        '{"id":"traversal","filename":"secret.jpg","uploaded_at":"2025-06-01T12:00:00Z",'
+        '"media_path":"../../../../secret.jpg","components":["secret.jpg"]}'
+    )
+    (snapshot / "absolute.json").write_text(
+        '{"id":"absolute","filename":"secret.jpg","uploaded_at":"2025-06-01T12:00:00Z",'
+        f'"media_path":"{secret.as_posix()}","components":["secret.jpg"]}}'
+    )
+
+    output = tmp_path / "site"
+    render_timeline(tmp_path, output)
+    index = (output / "index.html").read_text()
+
+    assert "secret.jpg" not in index
+
+
+def test_renderer_rejects_path_traversal_run_id(tmp_path: Path):
+    album = tmp_path / "albums" / "baby"
+    snapshot = album / "snapshots" / "2026-12-21T08-00-00Z"
+    snapshot.mkdir(parents=True)
+    (snapshot / "manifest.json").write_text(
+        '{"album_id":"baby","album_name":"Baby","run_id":"../escaped","media_count":0,"removals":[]}'
+    )
+
+    try:
+        render_timeline(tmp_path, tmp_path / "site")
+    except ValueError as error:
+        assert "run ID" in str(error)
+    else:
+        raise AssertionError("path traversal run_id must fail render_timeline")

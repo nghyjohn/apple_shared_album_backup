@@ -333,3 +333,22 @@ def test_setup_interactive_prompt_selects_from_discovered_shared_albums(tmp_path
     assert "2. Travel" in out
     albums = load_albums(config)
     assert albums == [{"id": "travel", "name": "Travel", "export_path": None}]
+
+
+def test_config_rejects_path_traversal_album_id(tmp_path: Path):
+    config = tmp_path / "albums.json"
+    config.write_text(json.dumps({"albums": [{"id": "../escape", "name": "Bad"}]}), encoding="utf-8")
+
+    try:
+        load_albums(config)
+    except ValueError as error:
+        assert "album ID" in str(error)
+    else:
+        raise AssertionError("path traversal album ID must fail load_albums")
+
+    try:
+        create_album_setup(tmp_path / "ok.json", "Bad", album_id="../escape", backup_root=tmp_path)
+    except ValueError as error:
+        assert "album ID" in str(error)
+    else:
+        raise AssertionError("path traversal album ID must fail create_album_setup")

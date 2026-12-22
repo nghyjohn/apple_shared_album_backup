@@ -21,4 +21,5 @@ def render(photo, options=None, **kwargs):
         "comments": comments,
         "likes": likes,
     }
-    return f"<osxphotos-metadata>{json.dumps(payload, ensure_ascii=False)}</osxphotos-metadata>"
+    encoded = json.dumps(payload, ensure_ascii=False).replace("</", "<\\/")
+    return f"<osxphotos-metadata>{encoded}</osxphotos-metadata>"

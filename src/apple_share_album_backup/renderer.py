@@ -5,6 +5,9 @@ from pathlib import Path
 from urllib.parse import quote
 
 
+from .config import validate_path_segment
+
+
 VIDEO_EXTENSIONS = {".mov", ".mp4", ".m4v", ".avi"}
 RAW_EXTENSIONS = {".dng", ".cr2", ".cr3", ".nef", ".arw", ".rw2", ".orf", ".raf"}
 
@@ -21,8 +24,25 @@ def _cache_busted_media_path(media_path: Path, page_path: Path, snapshot_dir: Pa
 def _resolve_snapshot_asset(snapshot_dir: Path, asset_path: str | None) -> Path | None:
     if not asset_path:
         return None
-    candidate = Path(os.path.normpath(snapshot_dir / asset_path))
-    return candidate if candidate.is_file() else None
+    raw = str(asset_path)
+    if Path(raw).is_absolute() or raw.startswith(("/", "\\")):
+        return None
+    album_root = snapshot_dir.parents[1] if len(snapshot_dir.parents) >= 2 else snapshot_dir
+    album_root_norm = os.path.normpath(str(album_root))
+    candidate_norm = os.path.normpath(os.path.join(str(snapshot_dir), raw))
+    try:
+        if os.path.commonpath([album_root_norm, candidate_norm]) != album_root_norm:
+            return None
+    except ValueError:
+        return None
+    candidate = Path(candidate_norm)
+    if not candidate.is_file():
+        return None
+    try:
+        candidate.resolve().relative_to(album_root.resolve())
+    except ValueError:
+        return None
+    return candidate
 
 
 def _render_cards(
@@ -91,7 +111,7 @@ def _render_cards(
                 (
                     '<div class="video-preview" '
                     'style="position:relative;width:100%;aspect-ratio:4/3;background:#111">'
-                    f'<img src="{poster_src}" loading="lazy" alt="Video preview" '
+                    f'<img src="{html.escape(poster_src, quote=True)}" loading="lazy" alt="Video preview" '
                     'style="width:100%;height:100%;object-fit:cover">'
                     '<span class="video-play" aria-hidden="true" '
                     'style="position:absolute;right:10px;bottom:10px;width:32px;height:32px;'
@@ -103,7 +123,7 @@ def _render_cards(
                 else (
                     '<div class="video-preview" '
                     'style="position:relative;width:100%;aspect-ratio:4/3;background:#111">'
-                    f'<video muted preload="metadata" src="{src}" '
+                    f'<video muted preload="metadata" src="{html.escape(src, quote=True)}" '
                     'style="width:100%;height:100%;object-fit:cover"></video>'
                     '<span class="video-play" aria-hidden="true" '
                     'style="position:absolute;right:10px;bottom:10px;width:32px;height:32px;'
@@ -115,7 +135,7 @@ def _render_cards(
             media_kind = "video"
         elif is_raw:
             preview_element = (
-                f'<img src="{preview_src}" loading="lazy" alt="" '
+                f'<img src="{html.escape(preview_src, quote=True)}" loading="lazy" alt="" '
                 'style="width:100%;aspect-ratio:4/3;object-fit:cover">'
                 if preview_path is not None
                 else f'Download RAW: {html.escape(media_path.name)}'
@@ -127,12 +147,12 @@ def _render_cards(
         else:
             if preview_path is not None:
                 media_html = (
-                    f'<img src="{preview_src}" loading="lazy" alt="" '
+                    f'<img src="{html.escape(preview_src, quote=True)}" loading="lazy" alt="" '
                     'style="width:100%;aspect-ratio:4/3;object-fit:cover">'
                 )
             else:
                 media_html = (
-                    f'<img src="{src}" loading="lazy" alt="" '
+                    f'<img src="{html.escape(src, quote=True)}" loading="lazy" alt="" '
                     'style="width:100%;aspect-ratio:4/3;object-fit:cover">'
                 )
             media_kind = "image"
@@ -184,15 +204,15 @@ def _render_cards(
         dated_cards.append((
             uploaded_at,
             '<article class="card"'
-            + f' data-album="{html.escape(album_name)}"'
-            + f' data-year="{html.escape(year)}"'
+            + f' data-album="{html.escape(album_name, quote=True)}"'
+            + f' data-year="{html.escape(year, quote=True)}"'
             + f' data-media="{media_kind}"'
-            + f' data-extension="{html.escape(extension)}"'
+            + f' data-extension="{html.escape(extension, quote=True)}"'
             + f' data-search="{html.escape(search_text, quote=True)}"'
-            + f' data-timestamp="{html.escape(uploaded_at)}"'
-            + f' data-source="{src}"'
-            + f' data-playback="{playback_src}"'
-            + f' data-preview="{preview_src}"'
+            + f' data-timestamp="{html.escape(uploaded_at, quote=True)}"'
+            + f' data-source="{html.escape(src, quote=True)}"'
+            + f' data-playback="{html.escape(playback_src, quote=True)}"'
+            + f' data-preview="{html.escape(preview_src, quote=True)}"'
             + f' data-exif="{html.escape(json.dumps(exif, ensure_ascii=False), quote=True)}">'
             + f'<button class="media-open" type="button" data-media-open>'
             + media_html
@@ -230,7 +250,6 @@ def _page(title: str, cards: str, controls: bool = False, back_link: bool = Fals
 <div id="pagination" class="pagination"></div>
 """
 
-    script = ""
     script = """
 <script>
 const mediaDialog = document.getElementById('mediaDialog');
@@ -252,7 +271,7 @@ function clearDialogMedia() {
       media.removeAttribute('src');
     }
   });
-  dialogPreview.innerHTML = '';
+  dialogPreview.replaceChildren();
   dialogDownload.removeAttribute('href');
   dialogDownload.textContent = '';
 }
@@ -267,11 +286,25 @@ document.querySelectorAll('[data-media-open]').forEach(button => {
     const playback = card.dataset.playback || source;
     const preview = card.dataset.preview;
     const kind = card.dataset.media;
-    dialogPreview.innerHTML = '';
+    dialogPreview.replaceChildren();
     if (kind === 'video') {
-      dialogPreview.innerHTML = `<video controls autoplay src="${playback}" poster="${preview}" style="width:100%;max-height:75vh;object-fit:contain"></video>`;
+      const video = document.createElement('video');
+      video.controls = true;
+      video.autoplay = true;
+      video.src = playback;
+      if (preview) video.poster = preview;
+      video.style.width = '100%';
+      video.style.maxHeight = '75vh';
+      video.style.objectFit = 'contain';
+      dialogPreview.appendChild(video);
     } else if (preview) {
-      dialogPreview.innerHTML = `<img src="${preview}" alt="" style="width:100%;max-height:75vh;object-fit:contain">`;
+      const image = document.createElement('img');
+      image.src = preview;
+      image.alt = '';
+      image.style.width = '100%';
+      image.style.maxHeight = '75vh';
+      image.style.objectFit = 'contain';
+      dialogPreview.appendChild(image);
     }
     dialogDownload.href = source;
     dialogDownload.textContent = kind === 'raw' ? 'Download original RAW' : 'Open/download original';
@@ -414,6 +447,7 @@ applyFilters();
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta http-equiv="Cache-Control" content="no-store, no-cache, must-revalidate">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; img-src 'self' file: data:; media-src 'self' file:; style-src 'unsafe-inline'; script-src 'unsafe-inline'">
 <title>{html.escape(title)}</title>
 <style>
 :root {{ color-scheme: light }}
@@ -510,7 +544,7 @@ def render_timeline(backup_root: Path | str, output_root: Path | str) -> None:
                 manifest = json.loads(manifest_path.read_text(encoding="utf-8"))
                 album_name = str(manifest["album_name"])
                 album_id = str(manifest["album_id"])
-                run_id = str(manifest["run_id"])
+                run_id = validate_path_segment(manifest["run_id"], "run ID")
 
                 history_page = history_root / f"{run_id}.html"
                 cards = _render_cards(

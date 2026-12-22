@@ -4,6 +4,18 @@ import re
 from pathlib import Path
 
 
+_SAFE_SEGMENT_RE = re.compile(r"^[A-Za-z0-9._-]+$")
+
+
+def validate_path_segment(value: str, label: str = "album ID") -> str:
+    cleaned = str(value).strip()
+    if not cleaned or cleaned in {".", ".."} or not _SAFE_SEGMENT_RE.fullmatch(cleaned):
+        raise ValueError(
+            f"{label} must contain only letters, digits, '.', '_', or '-' and cannot be '.' or '..'"
+        )
+    return cleaned
+
+
 def slugify_album_id(album_name: str) -> str:
     cleaned = album_name.strip()
     if not cleaned:
@@ -31,7 +43,7 @@ def load_albums(config_path: Path | str) -> list[dict]:
             raise ValueError(f"album is missing fields: {sorted(required - album.keys())}")
         raw_export_path = album.get("export_path")
         loaded.append({
-            "id": str(album["id"]),
+            "id": validate_path_segment(album["id"], "album ID"),
             "name": str(album["name"]),
             "export_path": str(Path(raw_export_path).expanduser()) if raw_export_path else None,
         })
@@ -47,9 +59,11 @@ def create_album_setup(
     backup_root: Path | str = ".",
 ) -> dict:
     config_path = Path(config_path).expanduser()
-    resolved_id = album_id.strip() if album_id else slugify_album_id(album_name)
-    if not resolved_id:
-        raise ValueError("album ID cannot be empty")
+    resolved_id = (
+        validate_path_segment(album_id, "album ID")
+        if album_id is not None
+        else slugify_album_id(album_name)
+    )
 
     album_entry: dict[str, str] = {
         "id": resolved_id,
