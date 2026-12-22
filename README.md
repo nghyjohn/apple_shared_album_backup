@@ -46,35 +46,35 @@ This image is only a sample. It shows placeholder media and fake text. It does n
 flowchart TD
     iCloud[(iCloud Photos)]
     Photos["macOS Photos.app"]
-    osxphotos["osxphotos --shared"]
-    Export["Local export folder"]
+    osxphotos["osxphotos --shared --update"]
+    Media["albums/<album-id>/media/ (single shared media store)"]
     Sidecars["osxphotos JSON sidecars"]
     Adapter["MacPhotosExportAdapter"]
     Snapshot["Snapshot Service"]
-    Media["Original media"]
-    Metadata["JSON media sidecars"]
     sips["macOS sips"]
     ffmpeg["Optional ffmpeg"]
-    Storage["albums/<album-id>/snapshots/<run-id>/"]
+    Derived["albums/<album-id>/derived/<sha256>/ (cached previews & MP4s)"]
+    Storage["albums/<album-id>/snapshots/<run-id>/ (JSON metadata only)"]
     Manifest["manifest.json"]
     Renderer["Static Timeline Renderer"]
     Index["site/index.html"]
     History["site/history/<run-id>.html"]
 
     iCloud -->|Mac-managed authentication| Photos
-    Photos -->|Read/export album| osxphotos
-    osxphotos --> Export
+    Photos -->|Incremental export| osxphotos
+    osxphotos --> Media
     osxphotos --> Sidecars
-    Export --> Adapter
+    Media --> Adapter
     Sidecars --> Adapter
     Adapter --> Snapshot
-    Snapshot --> Media
-    Snapshot --> Metadata
     Media --> sips
     Media --> ffmpeg
-    Media --> Storage
-    Metadata --> Storage
-    Storage --> Manifest
+    sips --> Derived
+    ffmpeg --> Derived
+    Snapshot --> Storage
+    Snapshot --> Manifest
+    Media --> Renderer
+    Derived --> Renderer
     Storage --> Renderer
     Manifest --> Renderer
     Renderer --> Index
@@ -83,10 +83,10 @@ flowchart TD
 
 The technical flow is:
 
-1. `osxphotos` reads the Shared Album and exports local files.
-2. Python creates one snapshot folder for each backup run.
-3. `sips` creates JPEG previews for HEIC and RAW files.
-4. `ffmpeg` creates browser MP4 copies for MOV and AVI files when available.
+1. `osxphotos` incrementally exports new or updated Shared Album files directly into `albums/<album-id>/media/` (no separate temporary export folder is needed).
+2. `sips` creates JPEG previews for HEIC and RAW files once in `albums/<album-id>/derived/<sha256>/` and reuses them on later runs.
+3. `ffmpeg` creates browser MP4 copies for MOV and AVI files once in `albums/<album-id>/derived/<sha256>/` when available and reuses them on later runs.
+4. Python writes lightweight JSON metadata (`manifest.json` and per-item sidecars) into `albums/<album-id>/snapshots/<run-id>/` pointing to the shared media store, while retaining removed media locally for earlier snapshots.
 5. The HTML renderer creates the timeline.
 
 ## Files created
@@ -95,12 +95,17 @@ The technical flow is:
 albums/
   <album-id>/
     manifest.json
-    snapshots/
-      <run-id>/
-        original media
-        media JSON metadata
+    media/
+      .osxphotos_export.db
+      original media (stored once across all runs)
+    derived/
+      <sha256>/
         browser.mp4
         preview.jpg
+    snapshots/
+      <run-id>/
+        manifest.json
+        media JSON metadata
 
 site/
   index.html

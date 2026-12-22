@@ -220,3 +220,39 @@ def test_renderer_uses_text_nodes_for_exif_dialog(tmp_path: Path):
     assert "dialogDetails.replaceChildren()" in index
     assert "description.textContent = String(value)" in index
     assert "dialogDetails.innerHTML = '<h3>EXIF</h3>'" not in index
+
+
+def test_renderer_links_shared_media_and_derived_renditions(tmp_path: Path):
+    album = tmp_path / "albums" / "baby"
+    media_dir = album / "media"
+    derived_dir = album / "derived" / "abcdef1234567890"
+    snapshot = album / "snapshots" / "2026-12-21T08-00-00Z"
+    media_dir.mkdir(parents=True)
+    derived_dir.mkdir(parents=True)
+    snapshot.mkdir(parents=True)
+
+    (media_dir / "IMG_9081.MOV").write_bytes(b"mov")
+    (derived_dir / "IMG_9081.browser.mp4").write_bytes(b"mp4")
+    (derived_dir / "IMG_9081.preview.jpg").write_bytes(b"jpg")
+    (snapshot / "manifest.json").write_text(
+        '{"album_id":"baby","album_name":"Baby","run_id":"2026-12-21T08-00-00Z","media_count":1,"removals":[]}'
+    )
+    (snapshot / "IMG_9081.MOV.json").write_text(
+        '{"id":"IMG_9081.MOV","filename":"IMG_9081.MOV","uploaded_at":"2024-09-29T09:05:01Z",'
+        '"media_path":"../../media/IMG_9081.MOV",'
+        '"browser":"../../derived/abcdef1234567890/IMG_9081.browser.mp4",'
+        '"preview":"../../derived/abcdef1234567890/IMG_9081.preview.jpg",'
+        '"components":["IMG_9081.MOV"],"comments":[],"reactions":[]}'
+    )
+
+    output = tmp_path / "site"
+    render_timeline(tmp_path, output)
+
+    index = (output / "index.html").read_text()
+    history = (output / "history" / "2026-12-21T08-00-00Z.html").read_text()
+
+    assert 'data-source="../albums/baby/media/IMG_9081.MOV?v=2026-12-21T08-00-00Z"' in index
+    assert 'data-playback="../albums/baby/derived/abcdef1234567890/IMG_9081.browser.mp4?v=2026-12-21T08-00-00Z"' in index
+    assert 'src="../albums/baby/derived/abcdef1234567890/IMG_9081.preview.jpg?v=2026-12-21T08-00-00Z"' in index
+    assert 'data-source="../../albums/baby/media/IMG_9081.MOV?v=2026-12-21T08-00-00Z"' in history
+    assert 'data-playback="../../albums/baby/derived/abcdef1234567890/IMG_9081.browser.mp4?v=2026-12-21T08-00-00Z"' in history

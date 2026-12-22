@@ -2,8 +2,7 @@
   "albums": [
     {
       "id": "family",
-      "name": "Your Shared Album Name",
-      "export_path": "~/Pictures/Shared Album Export/Family"
+      "name": "Your Shared Album Name"
     }
   ]
 }

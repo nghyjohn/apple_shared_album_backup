@@ -18,6 +18,13 @@ def _cache_busted_media_path(media_path: Path, page_path: Path, snapshot_dir: Pa
     return _relative_media_path(media_path, page_path) + "?v=" + quote(snapshot_dir.name)
 
 
+def _resolve_snapshot_asset(snapshot_dir: Path, asset_path: str | None) -> Path | None:
+    if not asset_path:
+        return None
+    candidate = Path(os.path.normpath(snapshot_dir / asset_path))
+    return candidate if candidate.is_file() else None
+
+
 def _render_cards(
     snapshot_dir: Path,
     page_path: Path,
@@ -33,50 +40,51 @@ def _render_cards(
         item = json.loads(sidecar.read_text(encoding="utf-8"))
         filename = item.get("filename")
         components = item.get("components") or ([filename] if filename else [])
+        media_path = _resolve_snapshot_asset(snapshot_dir, item.get("media_path"))
         media_name = filename
-        if not media_name or not (snapshot_dir / media_name).is_file():
-            media_name = next(
-                (
-                    name for name in components
-                    if (snapshot_dir / name).is_file()
-                ),
-                components[0] if components else filename,
-            )
+        if media_path is None:
+            if media_name:
+                media_path = _resolve_snapshot_asset(snapshot_dir, media_name)
+            if media_path is None:
+                for name in components:
+                    resolved = _resolve_snapshot_asset(snapshot_dir, name)
+                    if resolved is not None:
+                        media_name = name
+                        media_path = resolved
+                        break
+        if media_path is None:
+            continue
         if not media_name:
-            continue
-        media_path = snapshot_dir / media_name
-        if not media_path.is_file():
-            continue
+            media_name = media_path.name
 
         cache_token = snapshot_dir.name
         src = _cache_busted_media_path(media_path, page_path, snapshot_dir)
         is_video = media_path.suffix.lower() in VIDEO_EXTENSIONS
         is_raw = media_path.suffix.lower() in RAW_EXTENSIONS
-        browser_name = item.get("browser") or ""
-        browser_path = snapshot_dir / browser_name if browser_name else None
+        browser_path = _resolve_snapshot_asset(snapshot_dir, item.get("browser"))
         playback_src = (
             _cache_busted_media_path(browser_path, page_path, snapshot_dir)
-            if browser_path and browser_path.is_file()
+            if browser_path is not None
             else src
         )
-        preview_name = item.get("preview") or ""
-        preview_path = snapshot_dir / preview_name if preview_name else None
+        preview_path = _resolve_snapshot_asset(snapshot_dir, item.get("preview"))
         preview_src = (
             _cache_busted_media_path(preview_path, page_path, snapshot_dir)
-            if preview_path and preview_path.is_file()
+            if preview_path is not None
             else src
         )
         if is_video:
-            poster_candidates = [
-                name
-                for name in ([preview_name] + components)
-                if (snapshot_dir / name).is_file()
-                and (snapshot_dir / name).suffix.lower() in {".jpg", ".jpeg", ".png", ".heic", ".heif"}
-            ]
-            poster_name = poster_candidates[0] if poster_candidates else ""
+            poster_candidates: list[Path] = []
+            if preview_path is not None and preview_path.suffix.lower() in {".jpg", ".jpeg", ".png", ".heic", ".heif"}:
+                poster_candidates.append(preview_path)
+            for name in components:
+                resolved = _resolve_snapshot_asset(snapshot_dir, name)
+                if resolved is not None and resolved.suffix.lower() in {".jpg", ".jpeg", ".png", ".heic", ".heif"}:
+                    poster_candidates.append(resolved)
+            poster_path = poster_candidates[0] if poster_candidates else None
             poster_src = (
-                _cache_busted_media_path(snapshot_dir / poster_name, page_path, snapshot_dir)
-                if poster_name
+                _cache_busted_media_path(poster_path, page_path, snapshot_dir)
+                if poster_path is not None
                 else ""
             )
             media_html = (
@@ -109,7 +117,7 @@ def _render_cards(
             preview_element = (
                 f'<img src="{preview_src}" loading="lazy" alt="" '
                 'style="width:100%;aspect-ratio:4/3;object-fit:cover">'
-                if preview_name
+                if preview_path is not None
                 else f'Download RAW: {html.escape(media_path.name)}'
             )
             media_html = (
@@ -117,7 +125,7 @@ def _render_cards(
             )
             media_kind = "raw"
         else:
-            if preview_name and preview_path and preview_path.is_file():
+            if preview_path is not None:
                 media_html = (
                     f'<img src="{preview_src}" loading="lazy" alt="" '
                     'style="width:100%;aspect-ratio:4/3;object-fit:cover">'

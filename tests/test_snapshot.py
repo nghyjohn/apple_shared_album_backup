@@ -68,8 +68,14 @@ def test_snapshot_copies_export_media_and_required_conversation(tmp_path: Path):
     )
 
     snapshot_dir = tmp_path / "backup" / "albums" / "album-1" / "snapshots" / "2026-12-21T00-00-00Z"
-    assert (snapshot_dir / "photo-1.jpg").read_bytes() == b"jpg"
-    assert (snapshot_dir / "photo-1.mov").read_bytes() == b"mov"
+    media_dir = tmp_path / "backup" / "albums" / "album-1" / "media"
+    assert not (snapshot_dir / "photo-1.jpg").exists()
+    assert not (snapshot_dir / "photo-1.mov").exists()
+    assert (media_dir / "photo-1.jpg").read_bytes() == b"jpg"
+    assert (media_dir / "photo-1.mov").read_bytes() == b"mov"
+    jpg_sidecar = json.loads((snapshot_dir / "photo-1.jpg.json").read_text())
+    assert jpg_sidecar["media_path"] == "../../media/photo-1.jpg"
+    assert (snapshot_dir / jpg_sidecar["media_path"]).read_bytes() == b"jpg"
     assert snapshot["media_count"] == 2
 
 
@@ -245,3 +251,123 @@ def test_live_photo_pair_shares_heic_preview_with_mov(tmp_path: Path):
     mov = next(item for item in snapshot["media"] if item["filename"].lower().endswith(".mov"))
     assert mov["filename"] == "IMG_0348.mov"
     assert any(item["filename"] == "IMG_0348.HEIC" for item in snapshot["media"])
+
+
+def test_multiple_snapshots_deduplicate_media_and_reuse_browser_video(tmp_path: Path):
+    export = tmp_path / "export"
+    export.mkdir()
+    (export / "IMG_9081.MOV").write_bytes(b"mov-content")
+    (export / "IMG_9081.MOV.json").write_text(json.dumps([{
+        "SourceFile": "IMG_9081.MOV",
+        "EXIF:ImageDescription": '<osxphotos-metadata>{"description":"Clip","comments":[],"likes":[]}</osxphotos-metadata>',
+    }]))
+
+    ffmpeg_calls = []
+
+    def fake_runner(command):
+        ffmpeg_calls.append(command)
+        output = Path(command[-1])
+        output.write_bytes(b"mp4-content")
+        return subprocess.CompletedProcess(command, 0, "", "")
+
+    service = SnapshotService(tmp_path / "backup")
+    run1 = service.import_export(
+        album_id="family",
+        album_name="Family",
+        run_id="2026-12-21T01-00-00Z",
+        export_root=export,
+        previous_media=[],
+        runner=fake_runner,
+    )
+    run2 = service.import_export(
+        album_id="family",
+        album_name="Family",
+        run_id="2026-12-21T02-00-00Z",
+        export_root=export,
+        previous_media=run1["media"],
+        runner=fake_runner,
+    )
+
+    assert len(ffmpeg_calls) == 1
+    assert run1["media"][0]["media_path"] == "../../media/IMG_9081.MOV"
+    assert run2["media"][0]["media_path"] == "../../media/IMG_9081.MOV"
+    assert run1["media"][0]["browser"] == run2["media"][0]["browser"]
+    assert run1["media"][0]["browser"].startswith("../../derived/")
+
+    album_dir = tmp_path / "backup" / "albums" / "family"
+    snap1 = album_dir / "snapshots" / "2026-12-21T01-00-00Z"
+    snap2 = album_dir / "snapshots" / "2026-12-21T02-00-00Z"
+    assert not (snap1 / "IMG_9081.MOV").exists()
+    assert not (snap2 / "IMG_9081.MOV").exists()
+    assert list(album_dir.rglob("*.MOV")) == [album_dir / "media" / "IMG_9081.MOV"]
+    assert len(list(album_dir.rglob("*.browser.mp4"))) == 1
+
+
+def test_direct_media_export_tracks_removals_while_retaining_historical_media(tmp_path: Path):
+    backup_root = tmp_path / "backup"
+    media_dir = backup_root / "albums" / "family" / "media"
+    media_dir.mkdir(parents=True)
+    (media_dir / "photo-1.jpg").write_bytes(b"jpg-1")
+    (media_dir / "photo-2.jpg").write_bytes(b"jpg-2")
+    (media_dir / "photo-1.jpg.json").write_text(json.dumps([{
+        "SourceFile": "photo-1.jpg",
+        "EXIF:ImageDescription": '<osxphotos-metadata>{"description":"One","comments":[],"likes":[]}</osxphotos-metadata>',
+    }]))
+    (media_dir / "photo-2.jpg.json").write_text(json.dumps([{
+        "SourceFile": "photo-2.jpg",
+        "EXIF:ImageDescription": '<osxphotos-metadata>{"description":"Two","comments":[],"likes":[]}</osxphotos-metadata>',
+    }]))
+
+    service = SnapshotService(backup_root)
+    run1 = service.import_export(
+        album_id="family",
+        album_name="Family",
+        run_id="2026-12-21T01-00-00Z",
+        export_root=media_dir,
+        previous_media=[],
+        active_media={"photo-1.jpg", "photo-2.jpg"},
+    )
+    run2 = service.import_export(
+        album_id="family",
+        album_name="Family",
+        run_id="2026-12-21T02-00-00Z",
+        export_root=media_dir,
+        previous_media=run1["media"],
+        active_media={"photo-1.jpg"},
+    )
+
+    assert run1["media_count"] == 2
+    assert run2["media_count"] == 1
+    assert run2["removals"] == ["photo-2.jpg"]
+    assert (media_dir / "photo-2.jpg").read_bytes() == b"jpg-2"
+
+
+def test_changed_file_with_same_name_preserves_previous_snapshot_content(tmp_path: Path):
+    export = tmp_path / "export"
+    export.mkdir()
+    (export / "photo-1.jpg").write_bytes(b"original-bytes")
+    (export / "conversation.json").write_text(json.dumps({"comments": {}, "reactions": {}}))
+
+    service = SnapshotService(tmp_path / "backup")
+    run1 = service.import_export(
+        album_id="family",
+        album_name="Family",
+        run_id="2026-12-21T01-00-00Z",
+        export_root=export,
+        previous_media=[],
+    )
+
+    (export / "photo-1.jpg").write_bytes(b"updated-bytes")
+    run2 = service.import_export(
+        album_id="family",
+        album_name="Family",
+        run_id="2026-12-21T02-00-00Z",
+        export_root=export,
+        previous_media=run1["media"],
+    )
+
+    snap1 = tmp_path / "backup" / "albums" / "family" / "snapshots" / "2026-12-21T01-00-00Z"
+    snap2 = tmp_path / "backup" / "albums" / "family" / "snapshots" / "2026-12-21T02-00-00Z"
+    assert (snap1 / run1["media"][0]["media_path"]).read_bytes() == b"original-bytes"
+    assert (snap2 / run2["media"][0]["media_path"]).read_bytes() == b"updated-bytes"
+    assert run1["media"][0]["media_path"] != run2["media"][0]["media_path"]

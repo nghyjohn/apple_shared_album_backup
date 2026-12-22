@@ -69,3 +69,45 @@ def test_export_shared_album_raises_for_failed_export(tmp_path: Path):
         assert error.returncode == 1
     else:
         raise AssertionError("failed osxphotos export must stop the backup")
+
+
+def test_export_shared_album_passes_report_flag_when_requested(tmp_path: Path):
+    calls = []
+
+    def executor(command):
+        calls.append(command)
+        return subprocess.CompletedProcess(command, 0, "", "")
+
+    report = tmp_path / "Family" / ".osxphotos_report.json"
+    export_shared_album(
+        "Family",
+        tmp_path / "Family",
+        report_path=report,
+        runner=executor,
+    )
+
+    command = calls[0]
+    assert "--report" in command
+    assert str(report) in command
+
+
+def test_parse_export_report_keeps_exported_and_skipped_media_only(tmp_path: Path):
+    from apple_share_album_backup.macos import parse_export_report
+
+    export_dir = tmp_path / "media"
+    export_dir.mkdir()
+    report = export_dir / ".osxphotos_report.json"
+    report.write_text(
+        json.dumps([
+            {"filename": str(export_dir / "IMG_0001.JPG"), "exported": True, "new": True, "skipped": False},
+            {"filename": str(export_dir / "IMG_0002.HEIC"), "exported": False, "skipped": True},
+            {"filename": str(export_dir / "IMG_0001.JPG.json"), "exported": True, "sidecar_json": True},
+            {"filename": str(export_dir / "MISSING.JPG"), "exported": False, "missing": True},
+            {"filename": str(export_dir / "DELETED.JPG"), "cleanup_deleted_file": True},
+        ]),
+        encoding="utf-8",
+    )
+
+    active = parse_export_report(report, export_dir)
+
+    assert active == {"IMG_0001.JPG", "IMG_0002.HEIC"}

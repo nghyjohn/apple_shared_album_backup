@@ -24,7 +24,10 @@ class MacPhotosExportAdapter:
             if not isinstance(conversation.get("reactions"), (list, dict)):
                 raise ValueError("conversation sidecar reactions must be a list or media-ID mapping")
         else:
-            osxphotos_sidecars = list(self.export_root.glob("*.json"))
+            osxphotos_sidecars = [
+                path for path in self.export_root.glob("*.json")
+                if not path.name.startswith(".")
+            ]
             if not osxphotos_sidecars:
                 raise ValueError("missing conversation sidecar")
 
