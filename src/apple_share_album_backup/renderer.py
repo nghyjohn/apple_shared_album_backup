@@ -287,9 +287,36 @@ def _page(
     <span id="resultCount" class="result-count"></span>
   </div>
   <div class="toolbar">
-    <select id="albumFilter" aria-label="Album"><option value="all">All albums</option></select>
-    <select id="yearFilter" aria-label="Year"><option value="all">All years</option></select>
-    <select id="extensionFilter" aria-label="Media extension"><option value="all">All types</option></select>
+    <details class="multi-filter" id="albumFilter" data-filter="album">
+      <summary aria-label="Album"><span class="filter-label">All albums</span><span class="filter-caret" aria-hidden="true">▾</span></summary>
+      <div class="filter-menu">
+        <div class="filter-menu-header">
+          <span>Albums</span>
+          <button type="button" class="filter-clear" data-clear="album" disabled>All</button>
+        </div>
+        <div class="filter-options" role="group" aria-label="Albums"></div>
+      </div>
+    </details>
+    <details class="multi-filter" id="yearFilter" data-filter="year">
+      <summary aria-label="Year"><span class="filter-label">All years</span><span class="filter-caret" aria-hidden="true">▾</span></summary>
+      <div class="filter-menu">
+        <div class="filter-menu-header">
+          <span>Years</span>
+          <button type="button" class="filter-clear" data-clear="year" disabled>All</button>
+        </div>
+        <div class="filter-options" role="group" aria-label="Years"></div>
+      </div>
+    </details>
+    <details class="multi-filter" id="extensionFilter" data-filter="extension">
+      <summary aria-label="Media extension"><span class="filter-label">All types</span><span class="filter-caret" aria-hidden="true">▾</span></summary>
+      <div class="filter-menu">
+        <div class="filter-menu-header">
+          <span>Types</span>
+          <button type="button" class="filter-clear" data-clear="extension" disabled>All</button>
+        </div>
+        <div class="filter-options" role="group" aria-label="Types"></div>
+      </div>
+    </details>
     <input id="searchInput" type="search" placeholder="Search…" aria-label="Search">
     <select id="pageSize" aria-label="Items per page">
       <option value="100">100 / pg</option>
@@ -298,7 +325,7 @@ def _page(
       <option value="all">All</option>
     </select>
     {history_html}
-    <button id="themeToggle" type="button" aria-label="Toggle light or dark mode">Dark</button>
+    <button id="themeToggle" type="button" aria-label="Toggle light or dark mode">☾ Dark</button>
   </div>
 </header>"""
         bottom_bar_html = """<nav class="bottom-bar" id="bottomBar" aria-label="Page navigation">
@@ -494,35 +521,148 @@ const nextPage = document.getElementById('nextPage');
 const pageJump = document.getElementById('pageJump');
 const pageTotal = document.getElementById('pageTotal');
 
-function populateFilters() {
-  const albums = [...new Set(allCards.map(card => card.dataset.album))].sort();
-  const years = [...new Set(allCards.map(card => card.dataset.year))].sort().reverse();
-  const extensions = [...new Set(allCards.map(card => card.dataset.extension))].sort();
-  for (const album of albums) {
-    albumFilter.add(new Option(album, album));
+const filterPanels = [albumFilter, yearFilter, extensionFilter, historyPanel].filter(Boolean);
+const selectedAlbums = new Set();
+const selectedYears = new Set();
+const selectedExtensions = new Set();
+
+filterPanels.forEach(panel => {
+  panel.addEventListener('toggle', () => {
+    if (!panel.open) return;
+    filterPanels.forEach(other => {
+      if (other !== panel && other.open) other.open = false;
+    });
+  });
+});
+
+document.addEventListener('click', event => {
+  filterPanels.forEach(panel => {
+    if (panel.open && !panel.contains(event.target)) panel.open = false;
+  });
+});
+
+document.addEventListener('keydown', event => {
+  if (event.key !== 'Escape') return;
+  filterPanels.forEach(panel => {
+    if (panel.open) panel.open = false;
+  });
+});
+
+function countByDataset(cards, key) {
+  const counts = new Map();
+  for (const card of cards) {
+    const val = card.dataset[key];
+    if (val === undefined) continue;
+    counts.set(val, (counts.get(val) || 0) + 1);
   }
-  for (const year of years) {
-    yearFilter.add(new Option(year, year));
+  return counts;
+}
+
+function updateMultiFilter(panel, entries, selectedSet, emptyLabel, pluralName, formatLabel) {
+  const validValues = new Set(entries.map(([value]) => value));
+  for (const value of Array.from(selectedSet)) {
+    if (!validValues.has(value)) selectedSet.delete(value);
   }
-  for (const extension of extensions) {
-    extensionFilter.add(new Option(extension.toUpperCase(), extension));
+
+  const optionsEl = panel.querySelector('.filter-options');
+  const signature = entries.map(([value, count]) => `${value}:${count}`).join('\u0000');
+  if (optionsEl.dataset.sig !== signature) {
+    optionsEl.dataset.sig = signature;
+    optionsEl.replaceChildren();
+    if (!entries.length) {
+      const empty = document.createElement('div');
+      empty.className = 'filter-empty';
+      empty.textContent = 'No options';
+      optionsEl.appendChild(empty);
+    } else {
+      for (const [value, count] of entries) {
+        const row = document.createElement('label');
+        row.className = 'filter-option';
+        const checkbox = document.createElement('input');
+        checkbox.type = 'checkbox';
+        checkbox.value = value;
+        checkbox.checked = selectedSet.has(value);
+        checkbox.addEventListener('change', () => {
+          if (checkbox.checked) selectedSet.add(value);
+          else selectedSet.delete(value);
+          applyFilters();
+        });
+        const text = document.createElement('span');
+        text.className = 'filter-option-text';
+        text.textContent = formatLabel(value);
+        const badge = document.createElement('span');
+        badge.className = 'filter-option-count';
+        badge.textContent = String(count);
+        row.append(checkbox, text, badge);
+        optionsEl.appendChild(row);
+      }
+    }
+  } else {
+    optionsEl.querySelectorAll('input[type="checkbox"]').forEach(checkbox => {
+      checkbox.checked = selectedSet.has(checkbox.value);
+    });
+  }
+
+  const labelEl = panel.querySelector('.filter-label');
+  const clearBtn = panel.querySelector('.filter-clear');
+  if (selectedSet.size === 0) {
+    labelEl.textContent = emptyLabel;
+    panel.classList.remove('is-active');
+    if (clearBtn) clearBtn.disabled = true;
+  } else if (selectedSet.size === 1) {
+    const [only] = selectedSet;
+    labelEl.textContent = formatLabel(only);
+    panel.classList.add('is-active');
+    if (clearBtn) clearBtn.disabled = false;
+  } else {
+    labelEl.textContent = `${selectedSet.size} ${pluralName}`;
+    panel.classList.add('is-active');
+    if (clearBtn) clearBtn.disabled = false;
   }
 }
 
 function applyFilters() {
-  const album = albumFilter.value;
-  const year = yearFilter.value;
-  const extension = extensionFilter.value;
+  const albumCounts = countByDataset(allCards, 'album');
+  const albumEntries = [...albumCounts.entries()].sort((a, b) => a[0].localeCompare(b[0]));
+  updateMultiFilter(albumFilter, albumEntries, selectedAlbums, 'All albums', 'albums', v => v);
+
+  const albumScoped = selectedAlbums.size
+    ? allCards.filter(card => selectedAlbums.has(card.dataset.album))
+    : allCards;
+
+  const yearCounts = countByDataset(albumScoped, 'year');
+  const yearEntries = [...yearCounts.entries()].sort((a, b) => b[0].localeCompare(a[0]));
+  updateMultiFilter(yearFilter, yearEntries, selectedYears, 'All years', 'years', v => v);
+
+  const yearScoped = selectedYears.size
+    ? albumScoped.filter(card => selectedYears.has(card.dataset.year))
+    : albumScoped;
+
+  const extCounts = countByDataset(yearScoped, 'extension');
+  const extEntries = [...extCounts.entries()].sort((a, b) => a[0].localeCompare(b[0]));
+  updateMultiFilter(extensionFilter, extEntries, selectedExtensions, 'All types', 'types', v => v.toUpperCase());
+
   const query = searchInput.value.trim().toLowerCase().normalize();
-  filteredCards = allCards.filter(card => {
-    return (album === 'all' || card.dataset.album === album)
-      && (year === 'all' || card.dataset.year === year)
-      && (extension === 'all' || card.dataset.extension === extension)
+  filteredCards = yearScoped.filter(card => {
+    return (selectedExtensions.size === 0 || selectedExtensions.has(card.dataset.extension))
       && (!query || card.dataset.search.includes(query));
   });
   currentPage = 1;
   renderPage(false);
 }
+
+albumFilter.querySelector('.filter-clear').addEventListener('click', () => {
+  selectedAlbums.clear();
+  applyFilters();
+});
+yearFilter.querySelector('.filter-clear').addEventListener('click', () => {
+  selectedYears.clear();
+  applyFilters();
+});
+extensionFilter.querySelector('.filter-clear').addEventListener('click', () => {
+  selectedExtensions.clear();
+  applyFilters();
+});
 
 function updatePagination() {
   previousPage.disabled = currentPage <= 1;
@@ -568,10 +708,6 @@ pageJump.addEventListener('keydown', event => {
   if (event.key === 'Enter') event.target.blur();
 });
 
-populateFilters();
-albumFilter.addEventListener('change', applyFilters);
-yearFilter.addEventListener('change', applyFilters);
-extensionFilter.addEventListener('change', applyFilters);
 searchInput.addEventListener('input', applyFilters);
 pageSize.addEventListener('change', applyFilters);
 applyFilters();
@@ -743,7 +879,7 @@ body {{
 }}
 .nav-link:hover {{ background: var(--control-hover); text-decoration: none }}
 .toolbar {{ display: flex; align-items: center; flex-wrap: nowrap; gap: 6px; min-width: 0; flex: 1; justify-content: flex-end }}
-.toolbar select,.toolbar input,.toolbar button,.history-panel summary,.page-button {{
+.toolbar > select,.toolbar > input,.toolbar > button,.multi-filter summary,.history-panel summary,.page-button {{
   border: 1px solid var(--border);
   border-radius: 9px;
   background: var(--control-bg);
@@ -757,22 +893,126 @@ body {{
   box-shadow: inset 0 1px 0 var(--specular);
   transition: border-color .18s ease, background .18s ease, box-shadow .18s ease, transform .14s ease;
 }}
-.toolbar select:hover,.toolbar input:hover,.toolbar button:hover,.history-panel summary:hover,.page-button:hover:not(:disabled) {{
+.toolbar > select:hover,.toolbar > input:hover,.toolbar > button:hover,.multi-filter summary:hover,.history-panel summary:hover,.page-button:hover:not(:disabled) {{
   background: var(--control-hover);
   border-color: var(--border-strong);
 }}
-.toolbar select:focus,.toolbar input:focus,.toolbar button:focus-visible,.history-panel summary:focus-visible,.page-button:focus-visible,.page-jump:focus {{
+.toolbar > select:focus,.toolbar > input:focus,.toolbar > button:focus-visible,.multi-filter summary:focus-visible,.history-panel summary:focus-visible,.page-button:focus-visible,.page-jump:focus {{
   outline: none;
   border-color: var(--accent);
   box-shadow: 0 0 0 3px var(--focus-ring);
 }}
-.toolbar button,.page-button {{ cursor: pointer; white-space: nowrap }}
-.toolbar select option {{ background: var(--bg); color: var(--text) }}
-.toolbar button:active,.page-button:active:not(:disabled) {{ transform: scale(.96) }}
+.toolbar > button,.page-button {{ cursor: pointer; white-space: nowrap }}
+.toolbar > select option {{ background: var(--bg); color: var(--text) }}
+.toolbar > button:active,.page-button:active:not(:disabled) {{ transform: scale(.96) }}
 .page-button:disabled {{ opacity: .38; cursor: default }}
-#albumFilter,#yearFilter,#extensionFilter,#pageSize {{ max-width: 132px }}
+#pageSize {{ max-width: 112px }}
 #searchInput {{ flex: 1 1 140px; min-width: 108px; max-width: 240px }}
 #searchInput::placeholder {{ color: var(--muted) }}
+.multi-filter {{ position: relative; flex-shrink: 0 }}
+.multi-filter summary {{
+  list-style: none;
+  display: inline-flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+  max-width: 152px;
+  cursor: pointer;
+  white-space: nowrap;
+  user-select: none;
+}}
+.multi-filter summary::-webkit-details-marker {{ display: none }}
+.multi-filter[open] summary,.multi-filter.is-active summary {{
+  border-color: var(--accent);
+  background: var(--accent-soft);
+  color: var(--accent);
+}}
+.filter-label {{ overflow: hidden; text-overflow: ellipsis; white-space: nowrap }}
+.filter-caret {{ font-size: .72rem; opacity: .75; transition: transform .16s ease; flex-shrink: 0 }}
+.multi-filter[open] .filter-caret {{ transform: rotate(180deg) }}
+.filter-menu {{
+  position: absolute;
+  left: 0;
+  top: calc(100% + 8px);
+  z-index: 60;
+  min-width: 210px;
+  max-width: min(88vw, 300px);
+  background: var(--surface-strong);
+  backdrop-filter: blur(26px) saturate(190%);
+  -webkit-backdrop-filter: blur(26px) saturate(190%);
+  border: 1px solid var(--border);
+  border-radius: 14px;
+  box-shadow: var(--shadow-dock);
+  padding: 8px;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}}
+.filter-menu-header {{
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 2px 6px 6px;
+  border-bottom: 1px solid var(--border);
+  font-size: .7rem;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: .06em;
+  color: var(--muted);
+}}
+.filter-clear {{
+  border: 1px solid var(--border);
+  border-radius: 999px;
+  background: var(--control-bg);
+  color: var(--accent);
+  font-family: inherit;
+  font-size: .7rem;
+  font-weight: 600;
+  padding: 2px 9px;
+  cursor: pointer;
+}}
+.filter-clear:hover:not(:disabled) {{ background: var(--accent-soft); border-color: var(--accent) }}
+.filter-clear:disabled {{ opacity: .4; cursor: default }}
+.filter-options {{
+  max-height: 52vh;
+  overflow: auto;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}}
+.filter-option {{
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 6px 8px;
+  border-radius: 8px;
+  cursor: pointer;
+  font-size: .82rem;
+  user-select: none;
+  transition: background .14s ease;
+}}
+.filter-option:hover {{ background: var(--accent-soft) }}
+.filter-option input[type="checkbox"] {{
+  width: 15px;
+  height: 15px;
+  margin: 0;
+  accent-color: var(--accent);
+  cursor: pointer;
+  flex-shrink: 0;
+}}
+.filter-option-text {{ flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap }}
+.filter-option-count {{
+  font-size: .72rem;
+  font-variant-numeric: tabular-nums;
+  color: var(--muted);
+  background: var(--comment-bg);
+  border: 1px solid var(--border);
+  border-radius: 999px;
+  padding: 1px 7px;
+  flex-shrink: 0;
+}}
+.filter-empty {{ padding: 8px; font-size: .8rem; color: var(--muted); text-align: center }}
 .history-panel {{ position: relative; flex-shrink: 0 }}
 .history-panel summary {{ list-style: none; display: inline-flex; align-items: center; gap: 5px; cursor: pointer; white-space: nowrap }}
 .history-panel summary::-webkit-details-marker {{ display: none }}
@@ -781,7 +1021,7 @@ body {{
   position: absolute;
   right: 0;
   top: calc(100% + 8px);
-  z-index: 40;
+  z-index: 60;
   min-width: 290px;
   max-width: min(90vw, 430px);
   max-height: 60vh;

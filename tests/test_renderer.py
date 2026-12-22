@@ -432,4 +432,40 @@ def test_renderer_is_fully_offline_with_zero_external_dependencies(tmp_path: Pat
         assert "localStorage.removeItem(THEME_KEY)" in html_text
 
 
+def test_renderer_supports_multi_select_and_cascading_filters(tmp_path: Path):
+    run_id = "2026-12-22T10-20-00Z"
+    for album_id, album_name, fname, uploaded_at in [
+        ("family", "Family", "fam.jpg", "2026-06-01T10:00:00Z"),
+        ("travel", "Travel", "trip.mov", "2024-03-15T10:00:00Z"),
+    ]:
+        media_dir = tmp_path / "albums" / album_id / "media"
+        snapshot = tmp_path / "albums" / album_id / "snapshots" / run_id
+        media_dir.mkdir(parents=True)
+        snapshot.mkdir(parents=True)
+        (media_dir / fname).write_bytes(b"media")
+        (snapshot / "manifest.json").write_text(
+            f'{{"album_id":"{album_id}","album_name":"{album_name}","run_id":"{run_id}","media_count":1,"removals":[]}}'
+        )
+        (snapshot / f"{fname}.json").write_text(
+            f'{{"id":"{fname}","filename":"{fname}","uploaded_at":"{uploaded_at}",'
+            f'"media_path":"../../media/{fname}","components":["{fname}"],"comments":[],"reactions":[]}}'
+        )
+
+    output = tmp_path / "site"
+    render_timeline(tmp_path, output)
+    index = (output / "index.html").read_text(encoding="utf-8")
+
+    assert '<details class="multi-filter" id="albumFilter"' in index
+    assert '<details class="multi-filter" id="yearFilter"' in index
+    assert '<details class="multi-filter" id="extensionFilter"' in index
+    assert "checkbox.type = 'checkbox'" in index
+    assert "const selectedAlbums = new Set();" in index
+    assert "const selectedYears = new Set();" in index
+    assert "const selectedExtensions = new Set();" in index
+    assert "countByDataset(albumScoped, 'year')" in index
+    assert "countByDataset(yearScoped, 'extension')" in index
+    assert ".innerHTML =" not in index
+
+
+
 
