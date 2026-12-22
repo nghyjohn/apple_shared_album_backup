@@ -339,24 +339,49 @@ const themeToggle = document.getElementById('themeToggle');
 const scrollTopBtn = document.getElementById('scrollTopBtn');
 const historyPanel = document.getElementById('historyPanel');
 
-function setTheme(theme) {
+const THEME_KEY = 'themePreference';
+const darkMediaQuery = window.matchMedia ? window.matchMedia('(prefers-color-scheme: dark)') : null;
+
+function getSystemTheme() {
+  return darkMediaQuery && darkMediaQuery.matches ? 'dark' : 'light';
+}
+
+function applyTheme(theme) {
   document.body.dataset.theme = theme;
-  try { localStorage.setItem('theme', theme); } catch (_) {}
   if (themeToggle) themeToggle.textContent = theme === 'dark' ? '☀ Light' : '☾ Dark';
+}
+
+function syncThemeWithPreference() {
+  let saved = null;
+  try {
+    const raw = localStorage.getItem(THEME_KEY);
+    if (raw === 'light' || raw === 'dark') saved = raw;
+  } catch (_) {}
+  applyTheme(saved || getSystemTheme());
 }
 
 if (themeToggle) {
   themeToggle.addEventListener('click', () => {
-    setTheme(document.body.dataset.theme === 'dark' ? 'light' : 'dark');
+    const next = document.body.dataset.theme === 'dark' ? 'light' : 'dark';
+    try {
+      if (next === getSystemTheme()) {
+        localStorage.removeItem(THEME_KEY);
+      } else {
+        localStorage.setItem(THEME_KEY, next);
+      }
+    } catch (_) {}
+    applyTheme(next);
   });
 }
-try {
-  const savedTheme = localStorage.getItem('theme');
-  const systemDark = window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches;
-  setTheme(savedTheme || (systemDark ? 'dark' : 'light'));
-} catch (_) {
-  setTheme('light');
+if (darkMediaQuery) {
+  const onSystemThemeChange = () => syncThemeWithPreference();
+  if (typeof darkMediaQuery.addEventListener === 'function') {
+    darkMediaQuery.addEventListener('change', onSystemThemeChange);
+  } else if (typeof darkMediaQuery.addListener === 'function') {
+    darkMediaQuery.addListener(onSystemThemeChange);
+  }
 }
+syncThemeWithPreference();
 
 if (scrollTopBtn) {
   scrollTopBtn.addEventListener('click', () => {
@@ -553,6 +578,35 @@ applyFilters();
 </script>
 """
 
+    dark_theme_vars = """  color-scheme: dark;
+  --bg: #070a12;
+  --bg-glow-1: rgba(56, 189, 248, .14);
+  --bg-glow-2: rgba(129, 140, 248, .13);
+  --bg-glow-3: rgba(14, 165, 233, .08);
+  --surface: rgba(17, 22, 34, .74);
+  --surface-strong: rgba(18, 23, 36, .90);
+  --control-bg: rgba(255, 255, 255, .06);
+  --control-hover: rgba(255, 255, 255, .12);
+  --text: #f1f5f9;
+  --muted: #94a3b8;
+  --border: rgba(148, 163, 184, .16);
+  --border-strong: rgba(56, 189, 248, .45);
+  --specular: rgba(255, 255, 255, .11);
+  --accent: #38bdf8;
+  --cyber: #818cf8;
+  --accent-soft: rgba(56, 189, 248, .14);
+  --focus-ring: rgba(56, 189, 248, .30);
+  --shadow-card: 0 8px 22px rgba(0, 0, 0, .42), inset 0 1px 0 rgba(255, 255, 255, .05);
+  --shadow-hover: 0 18px 36px rgba(0, 0, 0, .60), 0 0 22px rgba(56, 189, 248, .18);
+  --shadow-dock: 0 16px 38px rgba(0, 0, 0, .64), 0 0 26px rgba(56, 189, 248, .16), inset 0 1px 0 rgba(255, 255, 255, .12);
+  --comment-bg: rgba(255, 255, 255, .045);
+  --like-bg: rgba(251, 113, 133, .12);
+  --like-border: rgba(251, 113, 133, .28);
+  --like-text: #fda4af;
+  --warn-bg: rgba(66, 46, 14, .74);
+  --warn-border: rgba(245, 158, 11, .38);
+  --raw-bg: linear-gradient(135deg, #111827, #1e293b);"""
+
     return f"""<!doctype html>
 <html lang="en">
 <head>
@@ -592,35 +646,13 @@ applyFilters();
   --warn-border: rgba(217, 119, 6, .32);
   --raw-bg: linear-gradient(135deg, #e2e8f0, #cbd5e1);
 }}
+@media (prefers-color-scheme: dark) {{
+  body:not([data-theme="light"]) {{
+{dark_theme_vars}
+  }}
+}}
 body[data-theme="dark"] {{
-  color-scheme: dark;
-  --bg: #070a12;
-  --bg-glow-1: rgba(56, 189, 248, .14);
-  --bg-glow-2: rgba(129, 140, 248, .13);
-  --bg-glow-3: rgba(14, 165, 233, .08);
-  --surface: rgba(17, 22, 34, .74);
-  --surface-strong: rgba(18, 23, 36, .90);
-  --control-bg: rgba(255, 255, 255, .06);
-  --control-hover: rgba(255, 255, 255, .12);
-  --text: #f1f5f9;
-  --muted: #94a3b8;
-  --border: rgba(148, 163, 184, .16);
-  --border-strong: rgba(56, 189, 248, .45);
-  --specular: rgba(255, 255, 255, .11);
-  --accent: #38bdf8;
-  --cyber: #818cf8;
-  --accent-soft: rgba(56, 189, 248, .14);
-  --focus-ring: rgba(56, 189, 248, .30);
-  --shadow-card: 0 8px 22px rgba(0, 0, 0, .42), inset 0 1px 0 rgba(255, 255, 255, .05);
-  --shadow-hover: 0 18px 36px rgba(0, 0, 0, .60), 0 0 22px rgba(56, 189, 248, .18);
-  --shadow-dock: 0 16px 38px rgba(0, 0, 0, .64), 0 0 26px rgba(56, 189, 248, .16), inset 0 1px 0 rgba(255, 255, 255, .12);
-  --comment-bg: rgba(255, 255, 255, .045);
-  --like-bg: rgba(251, 113, 133, .12);
-  --like-border: rgba(251, 113, 133, .28);
-  --like-text: #fda4af;
-  --warn-bg: rgba(66, 46, 14, .74);
-  --warn-border: rgba(245, 158, 11, .38);
-  --raw-bg: linear-gradient(135deg, #111827, #1e293b);
+{dark_theme_vars}
 }}
 * {{ box-sizing: border-box }}
 body {{
@@ -640,6 +672,7 @@ body {{
 }}
 .topbar {{
   position: relative;
+  z-index: 50;
   display: flex;
   align-items: center;
   justify-content: space-between;

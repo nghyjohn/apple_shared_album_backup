@@ -426,5 +426,10 @@ def test_renderer_is_fully_offline_with_zero_external_dependencies(tmp_path: Pat
         assert "-apple-system" in html_text
         assert "backdrop-filter:" in html_text
         assert "prefers-color-scheme: dark" in html_text
+        assert "@media (prefers-color-scheme: dark)" in html_text
+        assert "z-index: 50;" in html_text
+        assert "darkMediaQuery.addEventListener('change'" in html_text
+        assert "localStorage.removeItem(THEME_KEY)" in html_text
+
 
 
