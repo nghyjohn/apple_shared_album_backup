@@ -12,7 +12,7 @@ For domain terminology, see [GLOSSARY.md](../GLOSSARY.md).
 - **Single-copy deduplicated storage**: Original media files are stored once per album in `albums/<album-id>/media/` and reused across all backup runs. Browser-friendly MP4 transcodes and JPEG previews are cached once by content hash in `albums/<album-id>/derived/<sha256-prefix>/`.
 - **Self-contained root layout**: All configuration, media, snapshots, and generated HTML live inside the same working root directory by default—no separate temporary export folder is created.
 - **Point-in-time history & removal retention**: Each backup run writes a lightweight JSON snapshot under `albums/<album-id>/snapshots/<run-id>/`. Media deleted remotely from a Shared Album is recorded in `removals` for newer snapshots while its file remains preserved in `media/` so historical snapshots stay intact.
-- **Offline static HTML timeline**: The rendered gallery (`site/index.html` and `site/history/<run-id>.html`) works directly over `file://` in Safari or any modern browser with zero backend server and zero outbound network requests.
+- **Offline static HTML timeline**: The rendered gallery (`site/index.html` and `site/history/<album-id>/<run-id>.html`) works directly over `file://` in Safari or any modern browser with zero backend server and zero outbound network requests.
 
 ---
 
@@ -35,7 +35,7 @@ flowchart TD
     Derived["albums/<album-id>/derived/<sha256-prefix>/"]
     Snapshots["albums/<album-id>/snapshots/<run-id>/"]
     Renderer["renderer.py (static HTML generator)"]
-    Site["site/index.html & site/history/<run-id>.html"]
+    Site["site/index.html & site/history/<album-id>/<run-id>.html"]
 
     iCloud -->|Mac-managed sync| Photos
     CLI --> Config
@@ -84,7 +84,7 @@ sequenceDiagram
         CLI->>CLI: Delete temporary .osxphotos_report_<run-id>.json
     end
     CLI->>Ren: render_timeline(backup_root, render_root)
-    Ren-->>User: site/index.html + site/history/<run-id>.html
+    Ren-->>User: site/index.html + site/history/<album-id>/<run-id>.html
 ```
 
 ---
@@ -110,7 +110,7 @@ By default, all files live inside the working root directory (configurable via `
 │       │           └── <filename>
 │       ├── derived/                             # Content-addressed browser/preview cache
 │       │   └── <sha256-16>/
-│       │       ├── <stem>.browser.mp4           # H.264/yuv420p MP4 from ffmpeg (for MOV/AVI)
+│       │       ├── <stem>.browser.mp4           # H.264/yuv420p + AAC MP4 from ffmpeg (for MOV/AVI)
 │       │       └── <stem>.preview.jpg           # JPEG preview from sips (HEIC/RAW) or ffmpeg (video poster)
 │       └── snapshots/                           # Point-in-time backup runs (JSON metadata only)
 │           ├── 2026-12-21T01-00-00Z/
@@ -122,10 +122,11 @@ By default, all files live inside the working root directory (configurable via `
 │               ├── manifest.json
 │               └── IMG_0001.JPG.json            # References ../../media/IMG_0001.JPG
 └── site/
-    ├── index.html                               # Combined latest timeline with search/filters/pagination
+    ├── index.html                               # Combined latest timeline with history panel, search, filters
     └── history/
-        ├── 2026-12-21T01-00-00Z.html            # Point-in-time snapshot page
-        └── 2026-12-22T01-00-00Z.html
+        └── <album-id>/
+            ├── 2026-12-21T01-00-00Z.html        # Point-in-time snapshot page
+            └── 2026-12-22T01-00-00Z.html
 ```
 
 ### Backward Compatibility
@@ -144,8 +145,8 @@ By default, all files live inside the working root directory (configurable via `
 | [`src/apple_share_album_backup/macos.py`](../src/apple_share_album_backup/macos.py) | Wraps `osxphotos albums --json` (`list_albums`, `list_shared_albums`) and `osxphotos export` (`export_shared_album`) with `--shared --sidecar json --download-missing --update --touch-file --exportdb --report`, and parses the JSON export report (`parse_export_report`). |
 | [`src/apple_share_album_backup/osxphotos_metadata_template.py`](../src/apple_share_album_backup/osxphotos_metadata_template.py) | Packaged template function hooked via `--description-template` to serialize each photo's description, comments, and likes into `<osxphotos-metadata>...</osxphotos-metadata>` inside the `osxphotos` JSON sidecar. (Re-exported by [`scripts/osxphotos_metadata_template.py`](../scripts/osxphotos_metadata_template.py) for backward compatibility.) |
 | [`src/apple_share_album_backup/icloud.py`](../src/apple_share_album_backup/icloud.py) | Defines `ReadOnlyExportSource` and `MacPhotosExportAdapter`, which validates exported directories and enumerates non-hidden media files without accessing iCloud. |
-| [`src/apple_share_album_backup/snapshot.py`](../src/apple_share_album_backup/snapshot.py) | Implements `SnapshotService` (`create`, `import_export`) and `generate_browser_video`: parses sidecars and EXIF, deduplicates original media into `media/` (with content versioning in `media/versions/`), caches `sips`/`ffmpeg` outputs in `derived/<sha256-16>/`, links Live Photo video posters to their paired photo previews, computes `removals`, and writes snapshot manifests/sidecars. |
-| [`src/apple_share_album_backup/renderer.py`](../src/apple_share_album_backup/renderer.py) | Generates self-contained static HTML pages (`site/index.html` and `site/history/<run-id>.html`) with relative cache-busted asset paths, filtering/search/pagination, theme toggle, modal lightbox, and EXIF inspection. |
+| [`src/apple_share_album_backup/snapshot.py`](../src/apple_share_album_backup/snapshot.py) | Implements `SnapshotService` (`create`, `import_export`) and `generate_browser_video`: parses sidecars and EXIF, deduplicates original media into `media/` (with content versioning in `media/versions/`), caches `sips`/`ffmpeg` outputs (H.264 + AAC audio) in `derived/<sha256-16>/`, links Live Photo video posters to their paired photo previews, computes `removals`, and writes snapshot manifests/sidecars. |
+| [`src/apple_share_album_backup/renderer.py`](../src/apple_share_album_backup/renderer.py) | Generates self-contained static HTML pages (`site/index.html` and `site/history/<album-id>/<run-id>.html`) with relative cache-busted asset paths, snapshot history navigation, removal notices, filtering/search/pagination, theme toggle, modal lightbox, and EXIF inspection. |
 
 ---
 
@@ -177,7 +178,7 @@ By default, all files live inside the working root directory (configurable via `
 - **Zero-copy direct export**: When `export_root` is `albums/<album-id>/media/`, `osxphotos --update` skips unchanged files using `.osxphotos_export.db` and `SnapshotService` leaves files in place without copying.
 - **Accurate removal detection without `--cleanup`**: Passing `--cleanup` to `osxphotos` would delete removed photos from `media/`, breaking older snapshots. Instead, `cli.py` passes `--report <media_dir>/.osxphotos_report_<run-id>.json`, parses every `exported` / `skipped` / `updated` / `new` media file into `active_media`, and deletes the temporary report file in a `finally` block. Any item present in `previous_media` but absent from `active_media` is recorded in `removals` while its file stays intact in `media/`.
 - **Content-addressed versioning**: When importing from an external `export_root`, if `media/<filename>` already exists with different bytes (different SHA-256), the new version is stored at `media/versions/<sha256[:16]>/<filename>` so earlier snapshots continue pointing to their original bytes.
-- **Derived rendition caching**: Transcoded MP4s (`.mov`/`.avi` → `<stem>.browser.mp4` via `ffmpeg`) and JPEG previews (`.heic`/`.heif`/RAW via `sips`, or video poster frame at `t=1s` via `ffmpeg`) are stored in `derived/<sha256[:16]>/`. On subsequent runs, if the source file's hash is unchanged and the derived file already exists and is non-empty, `ffmpeg` and `sips` are skipped completely.
+- **Derived rendition caching**: Transcoded MP4s (`.mov`/`.avi` → `<stem>.browser.mp4` via `ffmpeg` with H.264 video and optional primary AAC audio via `-map 0:a:0?`) and JPEG previews (`.heic`/`.heif`/RAW via `sips`, or video poster frame at `t=1s` via `ffmpeg`) are stored in `derived/<sha256[:16]>/`. On subsequent runs, if the source file's hash is unchanged and the derived file already exists and is non-empty, `ffmpeg` and `sips` are skipped completely.
 
 ### 5.4 Snapshot Schemas
 
@@ -219,8 +220,8 @@ Includes all fields from the item's manifest entry plus:
 ```
 
 ### 5.5 Static Timeline Renderer
-- **Index vs History**: `render_timeline()` scans every album under `albums/`, writes one page per snapshot at `site/history/<run-id>.html`, and combines the newest snapshot from each album into `site/index.html` with interactive album/year/extension filters, full-text search (filename, caption, comments, likers), pagination (`100`/`200`/`500`/`All`), and light/dark mode (`localStorage`).
-- **Path & cache handling**: Asset URLs are computed relative to the generated HTML file (`../albums/...` for `index.html`, `../../albums/...` for `history/<run-id>.html`), URL-encoded via `urllib.parse.quote`, and suffixed with `?v=<run-id>` to prevent stale browser caching.
+- **Index vs History**: `render_timeline()` scans every album under `albums/`, writes one collision-free page per album snapshot at `site/history/<album-id>/<run-id>.html`, and combines the newest snapshot from each album into `site/index.html` with a collapsible **Snapshot history** panel, removal notices, interactive album/year/extension filters, full-text search (filename, caption, comments, likers), pagination (`100`/`200`/`500`/`All`), and light/dark mode (`localStorage`).
+- **Path & cache handling**: Asset URLs are computed relative to the generated HTML file (`../albums/...` for `index.html`, `../../../albums/...` for `history/<album-id>/<run-id>.html`), URL-encoded via `urllib.parse.quote`, and suffixed with `?v=<run-id>` to prevent stale browser caching.
 - **Video playback safety**: Gallery cards never autoplay; clicking a card opens `<dialog id="mediaDialog">`, creates a `<video>` or `<img>` element dynamically, and pauses/unloads media on `close` or `cancel`.
 
 ---
@@ -254,8 +255,8 @@ python3 -m venv .venv
 .venv/bin/python -m pip install -e '.[test]'
 ```
 
-### Running Tests
-The full test suite runs cross-platform (macOS and Linux; `ffmpeg` is used by the browser-video contract test):
+### Running Tests & CI
+The full test suite runs cross-platform (macOS and Linux; `ffmpeg` is used by the browser-video contract test) and runs automatically on pushes to `master` and pull requests via [`.github/workflows/ci.yml`](../.github/workflows/ci.yml):
 
 ```bash
 .venv/bin/pytest -v

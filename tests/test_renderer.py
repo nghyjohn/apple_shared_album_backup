@@ -19,7 +19,8 @@ def test_renderer_builds_latest_and_history_pages(tmp_path: Path):
 
     assert (output / "index.html").is_file()
     assert "Family" in (output / "index.html").read_text()
-    assert (output / "history" / "2026-12-20T03-00-00Z.html").is_file()
+    assert (output / "history" / "album-1" / "2026-12-20T03-00-00Z.html").is_file()
+    assert 'href="history/album-1/2026-12-20T03-00-00Z.html"' in (output / "index.html").read_text()
 
 
 def test_renderer_links_media_and_displays_conversation(tmp_path: Path):
@@ -39,9 +40,10 @@ def test_renderer_links_media_and_displays_conversation(tmp_path: Path):
     output = tmp_path / "site"
     render_timeline(tmp_path, output)
 
-    history = (output / "history" / "2026-12-20T03-00-00Z.html").read_text()
+    history = (output / "history" / "album-1" / "2026-12-20T03-00-00Z.html").read_text()
     assert "photo-1.jpg" in history
-    assert 'src="../../albums/album-1/snapshots/2026-12-20T03-00-00Z/photo-1.jpg?v=2026-12-20T03-00-00Z"' in history
+    assert 'src="../../../albums/album-1/snapshots/2026-12-20T03-00-00Z/photo-1.jpg?v=2026-12-20T03-00-00Z"' in history
+    assert 'href="../../index.html"' in history
     assert "At the park" in history
     assert "Alice" in history
     assert "Lovely" in history
@@ -251,13 +253,13 @@ def test_renderer_links_shared_media_and_derived_renditions(tmp_path: Path):
     render_timeline(tmp_path, output)
 
     index = (output / "index.html").read_text()
-    history = (output / "history" / "2026-12-21T08-00-00Z.html").read_text()
+    history = (output / "history" / "baby" / "2026-12-21T08-00-00Z.html").read_text()
 
     assert 'data-source="../albums/baby/media/IMG_9081.MOV?v=2026-12-21T08-00-00Z"' in index
     assert 'data-playback="../albums/baby/derived/abcdef1234567890/IMG_9081.browser.mp4?v=2026-12-21T08-00-00Z"' in index
     assert 'src="../albums/baby/derived/abcdef1234567890/IMG_9081.preview.jpg?v=2026-12-21T08-00-00Z"' in index
-    assert 'data-source="../../albums/baby/media/IMG_9081.MOV?v=2026-12-21T08-00-00Z"' in history
-    assert 'data-playback="../../albums/baby/derived/abcdef1234567890/IMG_9081.browser.mp4?v=2026-12-21T08-00-00Z"' in history
+    assert 'data-source="../../../albums/baby/media/IMG_9081.MOV?v=2026-12-21T08-00-00Z"' in history
+    assert 'data-playback="../../../albums/baby/derived/abcdef1234567890/IMG_9081.browser.mp4?v=2026-12-21T08-00-00Z"' in history
 
 
 def test_renderer_ignores_asset_paths_outside_album_directory(tmp_path: Path):
@@ -300,3 +302,42 @@ def test_renderer_rejects_path_traversal_run_id(tmp_path: Path):
         assert "run ID" in str(error)
     else:
         raise AssertionError("path traversal run_id must fail render_timeline")
+
+
+def test_renderer_isolates_same_run_id_across_albums_and_renders_history_and_removals(tmp_path: Path):
+    run_id = "2026-12-22T09-00-00Z"
+    for album_id, album_name, fname, removals in [
+        ("family", "Family", "fam.jpg", ["old-fam.jpg"]),
+        ("travel", "Travel", "trip.jpg", []),
+    ]:
+        media_dir = tmp_path / "albums" / album_id / "media"
+        snapshot = tmp_path / "albums" / album_id / "snapshots" / run_id
+        media_dir.mkdir(parents=True)
+        snapshot.mkdir(parents=True)
+        (media_dir / fname).write_bytes(b"jpg")
+        (snapshot / "manifest.json").write_text(
+            f'{{"album_id":"{album_id}","album_name":"{album_name}","run_id":"{run_id}",'
+            f'"media_count":1,"removals":{removals!r}}}'.replace("'", '"')
+        )
+        (snapshot / f"{fname}.json").write_text(
+            f'{{"id":"{fname}","filename":"{fname}","uploaded_at":"2026-12-22T08:00:00Z",'
+            f'"media_path":"../../media/{fname}","components":["{fname}"],"comments":[],"reactions":[]}}'
+        )
+
+    output = tmp_path / "site"
+    render_timeline(tmp_path, output)
+
+    family_history = output / "history" / "family" / f"{run_id}.html"
+    travel_history = output / "history" / "travel" / f"{run_id}.html"
+    assert family_history.is_file()
+    assert travel_history.is_file()
+    assert "fam.jpg" in family_history.read_text()
+    assert "trip.jpg" in travel_history.read_text()
+    assert "old-fam.jpg" in family_history.read_text()
+
+    index = (output / "index.html").read_text()
+    assert 'id="historyPanel"' in index
+    assert f'href="history/family/{run_id}.html"' in index
+    assert f'href="history/travel/{run_id}.html"' in index
+    assert 'id="removalsNotice"' in index
+    assert "old-fam.jpg" in index

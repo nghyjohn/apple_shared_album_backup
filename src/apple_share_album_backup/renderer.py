@@ -229,7 +229,63 @@ def _render_cards(
     return "".join(card for _, card in dated_cards)
 
 
-def _page(title: str, cards: str, controls: bool = False, back_link: bool = False) -> str:
+def _render_history_panel(history_entries: list[dict]) -> str:
+    if not history_entries:
+        return ""
+    rows = []
+    for entry in history_entries:
+        href = html.escape(entry["href"], quote=True)
+        album_name = html.escape(entry["album_name"])
+        run_id = html.escape(entry["run_id"])
+        media_count = int(entry["media_count"])
+        removal_count = int(entry["removal_count"])
+        meta = f"{media_count} item{'s' if media_count != 1 else ''}"
+        if removal_count:
+            meta += f", {removal_count} removed"
+        rows.append(
+            f'<li><a href="{href}">{album_name} — {run_id}</a>'
+            f' <span class="history-meta">({meta})</span></li>'
+        )
+    count = len(history_entries)
+    return (
+        '<details class="history-panel" id="historyPanel">'
+        f'<summary>Snapshot history ({count})</summary>'
+        '<ul class="history-list">'
+        + "".join(rows)
+        + "</ul></details>"
+    )
+
+
+def _render_removals_notice(removals_by_album: list[tuple[str, list[str]]]) -> str:
+    items = [
+        (album_name, [str(name) for name in removals if name])
+        for album_name, removals in removals_by_album
+        if removals
+    ]
+    if not items:
+        return ""
+    rows = []
+    for album_name, names in items:
+        joined = ", ".join(html.escape(name) for name in names)
+        rows.append(
+            f'<li><strong>{html.escape(album_name)}</strong>: {joined}</li>'
+        )
+    return (
+        '<div class="removals-notice" id="removalsNotice">'
+        '<div class="removals-title">Removed from Shared Album (retained in earlier snapshots)</div>'
+        '<ul>' + "".join(rows) + '</ul></div>'
+    )
+
+
+def _page(
+    title: str,
+    cards: str,
+    controls: bool = False,
+    back_href: str = "",
+    subtitle: str = "",
+    history_html: str = "",
+    removals_html: str = "",
+) -> str:
     toolbar = ""
     if controls:
         toolbar = """
@@ -441,6 +497,13 @@ applyFilters();
 </script>
 """
 
+    subtitle_html = f'<div class="subtitle">{html.escape(subtitle)}</div>' if subtitle else ""
+    back_html = (
+        f'<div class="snapshot-link"><a href="{html.escape(back_href, quote=True)}">Latest timeline</a></div>'
+        if back_href
+        else ""
+    )
+
     return f"""<!doctype html>
 <html lang="en">
 <head>
@@ -454,6 +517,7 @@ applyFilters();
 body {{ font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif; margin: 0; background: #f5f5f7; color: #1d1d1f }}
 body[data-theme="dark"] {{ color-scheme: dark; background: #111; color: #f5f5f7 }}
 .header {{ text-align: center; padding: 24px 16px 8px }}
+.subtitle {{ color: #86868b; font-size: .95em; margin-top: 4px }}
 .toolbar {{ display: flex; flex-wrap: wrap; justify-content: center; gap: 8px; padding: 12px 20px }}
 .toolbar select,.toolbar input,.toolbar button,.page-button {{ border: 1px solid #d2d2d7; border-radius: 8px; background: white; color: inherit; padding: 8px 10px }}
 body[data-theme="dark"] .toolbar select,body[data-theme="dark"] .toolbar input,body[data-theme="dark"] .toolbar button,body[data-theme="dark"] .page-button {{ background: #222; border-color: #444 }}
@@ -464,6 +528,17 @@ body[data-theme="dark"] .toolbar select,body[data-theme="dark"] .toolbar input,b
 .page-jump {{ width:72px; border:1px solid #d2d2d7; border-radius:8px; padding:8px; background:white; color:inherit }}
 body[data-theme="dark"] .page-jump {{ background:#222; border-color:#444 }}
 .page-button.active {{ background:#0071e3 !important; color:white }}
+.history-panel {{ max-width: 960px; margin: 8px auto 12px; padding: 10px 16px; background: white; border: 1px solid #d2d2d7; border-radius: 10px }}
+body[data-theme="dark"] .history-panel {{ background: #1d1d1f; border-color: #333 }}
+.history-panel summary {{ cursor: pointer; font-weight: 600 }}
+.history-list {{ margin: 10px 0 4px; padding-left: 20px; display: flex; flex-direction: column; gap: 6px }}
+.history-list a {{ color: #0071e3; text-decoration: none }}
+.history-list a:hover {{ text-decoration: underline }}
+.history-meta {{ color: #86868b; font-size: .88em }}
+.removals-notice {{ max-width: 960px; margin: 8px auto 12px; padding: 12px 16px; background: #fff8e6; border: 1px solid #f0d58c; border-radius: 10px; font-size: .9em }}
+body[data-theme="dark"] .removals-notice {{ background: #2d2614; border-color: #6b5620 }}
+.removals-title {{ font-weight: 600; margin-bottom: 6px }}
+.removals-notice ul {{ margin: 0; padding-left: 20px }}
 .gallery {{ display: grid; grid-template-columns: repeat(auto-fill, minmax(300px, 1fr)); gap: 20px; max-width: 1400px; margin: 20px auto; padding: 0 20px }}
 .card {{ background: white; border-radius: 12px; overflow: hidden; box-shadow: 0 4px 12px rgba(0,0,0,.08) }}
 body[data-theme="dark"] .card {{ background: #1d1d1f }}
@@ -478,6 +553,7 @@ body[data-theme="dark"] .comments {{ background: #2c2c2e }}
 .comment-item {{ margin-bottom: 6px }}
 .author {{ color: #0071e3; font-weight: bold }}
 .snapshot-link {{ text-align: center; padding-bottom: 8px }}
+.snapshot-link a {{ color: #0071e3 }}
 .media-open {{ display:block; width:100%; border:0; padding:0; background:transparent; cursor:pointer }}
 .raw-media {{ min-height:260px; display:flex; align-items:center; justify-content:center; background:#ddd }}
 body[data-theme="dark"] .raw-media {{ background:#2c2c2e }}
@@ -494,9 +570,11 @@ body[data-theme="dark"] dialog {{ background:#1d1d1f; color:#f5f5f7 }}
 </style>
 </head>
 <body>
-<div class="header"><h1>{html.escape(title)}</h1></div>
+<div class="header"><h1>{html.escape(title)}</h1>{subtitle_html}</div>
 {toolbar}
-<div class="snapshot-link">{'<a href="../index.html">Latest timeline</a>' if back_link else ''}</div>
+{back_html}
+{history_html}
+{removals_html}
 <div class="gallery">{cards}</div>
 <dialog id="mediaDialog">
   <div class="dialog-grid">
@@ -520,9 +598,12 @@ def render_timeline(backup_root: Path | str, output_root: Path | str) -> None:
     output_root = Path(output_root)
     history_root = output_root / "history"
     history_root.mkdir(parents=True, exist_ok=True)
+    index_path = output_root / "index.html"
 
     albums_root = backup_root / "albums"
     index_cards = []
+    history_entries: list[dict] = []
+    latest_removals: list[tuple[str, list[str]]] = []
     index_title = "Shared Album Timeline"
     first_album_name = ""
     if albums_root.is_dir():
@@ -537,48 +618,79 @@ def render_timeline(backup_root: Path | str, output_root: Path | str) -> None:
                 reverse=True,
             )
             latest_dir = None
+            latest_manifest = None
             for snapshot_dir in snapshot_dirs:
                 manifest_path = snapshot_dir / "manifest.json"
                 if not manifest_path.is_file():
                     continue
                 manifest = json.loads(manifest_path.read_text(encoding="utf-8"))
                 album_name = str(manifest["album_name"])
-                album_id = str(manifest["album_id"])
+                album_id = validate_path_segment(manifest["album_id"], "album ID")
                 run_id = validate_path_segment(manifest["run_id"], "run ID")
+                removals = [str(item) for item in (manifest.get("removals") or [])]
 
-                history_page = history_root / f"{run_id}.html"
+                album_history_dir = history_root / album_id
+                album_history_dir.mkdir(parents=True, exist_ok=True)
+                history_page = album_history_dir / f"{run_id}.html"
                 cards = _render_cards(
                     snapshot_dir,
                     history_page,
                     album_id,
                     album_name,
                 )
+                back_href = os.path.relpath(index_path, start=history_page.parent).replace(os.sep, "/")
                 history_page.write_text(
-                    _page(album_name, cards, controls=False, back_link=True),
+                    _page(
+                        album_name,
+                        cards,
+                        controls=False,
+                        back_href=back_href,
+                        subtitle=f"Snapshot {run_id}",
+                        removals_html=_render_removals_notice([(album_name, removals)]),
+                    ),
                     encoding="utf-8",
                 )
+
+                history_entries.append({
+                    "album_id": album_id,
+                    "album_name": album_name,
+                    "run_id": run_id,
+                    "media_count": int(manifest.get("media_count", 0)),
+                    "removal_count": len(removals),
+                    "href": f"history/{quote(album_id)}/{quote(run_id)}.html",
+                })
 
                 if latest_dir is None:
                     latest_dir = snapshot_dir
                     latest_manifest = manifest
 
-            if latest_dir is not None:
+            if latest_dir is not None and latest_manifest is not None:
                 album_name = str(latest_manifest["album_name"])
-                album_id = str(latest_manifest["album_id"])
+                album_id = validate_path_segment(latest_manifest["album_id"], "album ID")
                 latest_cards = _render_cards(
                     latest_dir,
-                    output_root / "index.html",
+                    index_path,
                     album_id,
                     album_name,
                 )
                 index_cards.append(latest_cards)
+                removals = [str(item) for item in (latest_manifest.get("removals") or [])]
+                if removals:
+                    latest_removals.append((album_name, removals))
                 if not first_album_name:
                     first_album_name = album_name
 
+    history_entries.sort(key=lambda entry: (entry["run_id"], entry["album_name"]), reverse=True)
     if len(index_cards) == 1:
         index_title = first_album_name
 
-    (output_root / "index.html").write_text(
-        _page(index_title, "".join(index_cards), controls=True),
+    index_path.write_text(
+        _page(
+            index_title,
+            "".join(index_cards),
+            controls=True,
+            history_html=_render_history_panel(history_entries),
+            removals_html=_render_removals_notice(latest_removals),
+        ),
         encoding="utf-8",
     )

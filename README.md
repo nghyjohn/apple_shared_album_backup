@@ -59,7 +59,7 @@ flowchart TD
     Manifest["manifest.json"]
     Renderer["Static Timeline Renderer"]
     Index["site/index.html"]
-    History["site/history/<run-id>.html"]
+    History["site/history/<album-id>/<run-id>.html"]
 
     iCloud -->|Mac-managed authentication| Photos
     Photos -->|Incremental export| osxphotos
@@ -86,9 +86,9 @@ The technical flow is:
 
 1. `osxphotos` incrementally exports new or updated Shared Album files directly into `albums/<album-id>/media/` (no separate temporary export folder is needed) and writes a temporary export report used to track removals.
 2. `sips` creates JPEG previews for HEIC and RAW files once in `albums/<album-id>/derived/<sha256-prefix>/` and reuses them on later runs.
-3. `ffmpeg` creates browser MP4 copies for MOV and AVI files once in `albums/<album-id>/derived/<sha256-prefix>/` when available and reuses them on later runs.
+3. `ffmpeg` creates browser MP4 copies (with AAC audio preserved) for MOV and AVI files once in `albums/<album-id>/derived/<sha256-prefix>/` when available and reuses them on later runs.
 4. Python writes lightweight JSON metadata (`manifest.json` and per-item sidecars) into `albums/<album-id>/snapshots/<run-id>/` pointing to the shared media store, while retaining removed media locally for earlier snapshots.
-5. The HTML renderer creates the timeline.
+5. The HTML renderer creates the timeline with a collapsible snapshot history panel and removal notices.
 
 For a deeper technical walkthrough—including module responsibilities, JSON schemas, deduplication mechanics, security controls, and testing—see [Architecture & Technical Documentation](docs/ARCHITECTURE.md) and the [Glossary](GLOSSARY.md).
 
@@ -117,7 +117,8 @@ albums/
 site/
   index.html
   history/
-    <run-id>.html
+    <album-id>/
+      <run-id>.html
 ```
 
 ## Requirements
@@ -183,7 +184,7 @@ After a backup:
 open site/index.html
 ```
 
-Open `site/history/<run-id>.html` to view one older snapshot.
+Use the **Snapshot history** panel in `site/index.html` or open `site/history/<album-id>/<run-id>.html` directly to view an older snapshot.
 
 ### Upgrading from an earlier `albums.json`
 

@@ -204,6 +204,10 @@ def test_generate_browser_video_contract(tmp_path: Path):
     assert calls[0][calls[0].index("-protocol_whitelist") + 1] == "file"
     assert "-c:v" in calls[0]
     assert "libx264" in calls[0]
+    assert "-an" not in calls[0]
+    assert "0:a:0?" in calls[0]
+    assert "-c:a" in calls[0]
+    assert "aac" in calls[0]
 
 
 def test_snapshot_generates_heic_preview_name(tmp_path: Path):
