@@ -249,7 +249,7 @@ def _render_history_panel(history_entries: list[dict]) -> str:
     count = len(history_entries)
     return (
         '<details class="history-panel" id="historyPanel">'
-        f'<summary>Snapshot history ({count})</summary>'
+        f'<summary title="Snapshot history">History ({count})</summary>'
         '<ul class="history-list">'
         + "".join(rows)
         + "</ul></details>"
@@ -286,25 +286,61 @@ def _page(
     history_html: str = "",
     removals_html: str = "",
 ) -> str:
-    toolbar = ""
+    subtitle_html = f'<span class="subtitle">{html.escape(subtitle)}</span>' if subtitle else ""
+    back_link_html = (
+        f'<a class="nav-link" href="{html.escape(back_href, quote=True)}">← Latest</a>'
+        if back_href
+        else ""
+    )
+
     if controls:
-        toolbar = """
-<div class="toolbar">
-  <select id="albumFilter" aria-label="Album"><option value="all">All albums</option></select>
-  <select id="yearFilter" aria-label="Year"><option value="all">All years</option></select>
-  <select id="extensionFilter" aria-label="Media extension"><option value="all">All extensions</option></select>
-  <input id="searchInput" type="search" placeholder="Search filenames, comments or captions" aria-label="Search">
-  <select id="pageSize" aria-label="Items per page">
-    <option value="100">100 per page</option>
-    <option value="200">200 per page</option>
-    <option value="500">500 per page</option>
-    <option value="all">All</option>
-  </select>
-  <button id="themeToggle" type="button" aria-label="Toggle light or dark mode">Dark mode</button>
-</div>
-<div id="resultCount" class="result-count"></div>
-<div id="pagination" class="pagination"></div>
-"""
+        topbar_html = f"""<header class="topbar" id="topBar">
+  <div class="topbar-brand">
+    <h1 class="brand-title">{html.escape(title)}</h1>
+    <span id="resultCount" class="result-count"></span>
+  </div>
+  <div class="toolbar">
+    <select id="albumFilter" aria-label="Album"><option value="all">All albums</option></select>
+    <select id="yearFilter" aria-label="Year"><option value="all">All years</option></select>
+    <select id="extensionFilter" aria-label="Media extension"><option value="all">All types</option></select>
+    <input id="searchInput" type="search" placeholder="Search…" aria-label="Search">
+    <select id="pageSize" aria-label="Items per page">
+      <option value="100">100 / pg</option>
+      <option value="200">200 / pg</option>
+      <option value="500">500 / pg</option>
+      <option value="all">All</option>
+    </select>
+    {history_html}
+    <button id="themeToggle" type="button" aria-label="Toggle light or dark mode">Dark</button>
+  </div>
+</header>"""
+        bottom_bar_html = """<nav class="bottom-bar" id="bottomBar" aria-label="Page navigation">
+  <div id="pagination" class="pagination">
+    <button id="previousPage" class="page-button" type="button" disabled>Prev</button>
+    <label for="pageJump">Page</label>
+    <input id="pageJump" class="page-jump" type="number" min="1" max="1" value="1" aria-label="Page number">
+    <span id="pageTotal" class="page-total">of 1</span>
+    <button id="nextPage" class="page-button" type="button" disabled>Next</button>
+  </div>
+  <span class="bar-divider" aria-hidden="true"></span>
+  <button id="scrollTopBtn" class="page-button top-button" type="button" aria-label="Scroll to top">↑ Top</button>
+</nav>"""
+    else:
+        topbar_html = f"""<header class="topbar" id="topBar">
+  <div class="topbar-brand">
+    {back_link_html}
+    <h1 class="brand-title">{html.escape(title)}</h1>
+    {subtitle_html}
+  </div>
+  <div class="toolbar">
+    <button id="themeToggle" type="button" aria-label="Toggle light or dark mode">Dark</button>
+  </div>
+</header>"""
+        bottom_bar_html = f"""<nav class="bottom-bar" id="bottomBar" aria-label="Page navigation">
+  {back_link_html}
+  {'<span class="bar-divider" aria-hidden="true"></span>' if back_link_html else ''}
+  <button id="scrollTopBtn" class="page-button top-button" type="button" aria-label="Scroll to top">↑ Top</button>
+</nav>"""
 
     script = """
 <script>
@@ -312,6 +348,40 @@ const mediaDialog = document.getElementById('mediaDialog');
 const dialogPreview = document.getElementById('dialogPreview');
 const dialogDetails = document.getElementById('dialogDetails');
 const dialogDownload = document.getElementById('dialogDownload');
+const themeToggle = document.getElementById('themeToggle');
+const scrollTopBtn = document.getElementById('scrollTopBtn');
+const historyPanel = document.getElementById('historyPanel');
+
+function setTheme(theme) {
+  document.body.dataset.theme = theme;
+  try { localStorage.setItem('theme', theme); } catch (_) {}
+  if (themeToggle) themeToggle.textContent = theme === 'dark' ? 'Light' : 'Dark';
+}
+
+if (themeToggle) {
+  themeToggle.addEventListener('click', () => {
+    setTheme(document.body.dataset.theme === 'dark' ? 'light' : 'dark');
+  });
+}
+try {
+  setTheme(localStorage.getItem('theme') || 'light');
+} catch (_) {
+  setTheme('light');
+}
+
+if (scrollTopBtn) {
+  scrollTopBtn.addEventListener('click', () => {
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+  });
+}
+
+if (historyPanel) {
+  document.addEventListener('click', event => {
+    if (historyPanel.open && !historyPanel.contains(event.target)) {
+      historyPanel.open = false;
+    }
+  });
+}
 
 mediaDialog.addEventListener('click', event => {
   if (event.target === mediaDialog) mediaDialog.close();
@@ -397,6 +467,7 @@ document.querySelectorAll('[data-media-open]').forEach(button => {
 const gallery = document.querySelector('.gallery');
 let allCards = Array.from(gallery.querySelectorAll('.card'));
 let currentPage = 1;
+let totalPages = 1;
 let filteredCards = allCards.slice();
 
 const albumFilter = document.getElementById('albumFilter');
@@ -404,7 +475,10 @@ const yearFilter = document.getElementById('yearFilter');
 const extensionFilter = document.getElementById('extensionFilter');
 const searchInput = document.getElementById('searchInput');
 const pageSize = document.getElementById('pageSize');
-const themeToggle = document.getElementById('themeToggle');
+const previousPage = document.getElementById('previousPage');
+const nextPage = document.getElementById('nextPage');
+const pageJump = document.getElementById('pageJump');
+const pageTotal = document.getElementById('pageTotal');
 
 function populateFilters() {
   const albums = [...new Set(allCards.map(card => card.dataset.album))].sort();
@@ -433,55 +507,52 @@ function applyFilters() {
       && (!query || card.dataset.search.includes(query));
   });
   currentPage = 1;
-  renderPage();
+  renderPage(false);
 }
 
-function renderPagination(totalPages) {
-  const pagination = document.getElementById('pagination');
-  pagination.innerHTML = `
-    <button id="previousPage" class="page-button" type="button" ${currentPage === 1 ? 'disabled' : ''}>Previous</button>
-    <label for="pageJump">Page</label>
-    <input id="pageJump" class="page-jump" type="number" min="1" max="${totalPages}" value="${currentPage}">
-    <span>of ${totalPages}</span>
-    <button id="nextPage" class="page-button" type="button" ${currentPage >= totalPages ? 'disabled' : ''}>Next</button>
-  `;
-  document.getElementById('previousPage').addEventListener('click', () => {
-    currentPage = Math.max(1, currentPage - 1);
-    renderPage();
-  });
-  document.getElementById('nextPage').addEventListener('click', () => {
-    currentPage = Math.min(totalPages, currentPage + 1);
-    renderPage();
-  });
-  document.getElementById('pageJump').addEventListener('change', event => {
-    const requested = Number(event.target.value);
-    if (!Number.isFinite(requested)) return;
-    currentPage = Math.min(totalPages, Math.max(1, Math.round(requested)));
-    renderPage();
-  });
-  document.getElementById('pageJump').addEventListener('keydown', event => {
-    if (event.key === 'Enter') event.target.blur();
-  });
+function updatePagination() {
+  previousPage.disabled = currentPage <= 1;
+  nextPage.disabled = currentPage >= totalPages;
+  pageJump.max = String(totalPages);
+  pageJump.value = String(currentPage);
+  pageTotal.textContent = `of ${totalPages}`;
 }
 
-function renderPage() {
+function renderPage(scrollTop = false) {
   gallery.replaceChildren();
   const size = pageSize.value === 'all' ? filteredCards.length : Number(pageSize.value);
-  const totalPages = size > 0 ? Math.ceil(filteredCards.length / size) : 1;
+  totalPages = size > 0 ? Math.max(1, Math.ceil(filteredCards.length / size)) : 1;
   if (currentPage > totalPages) currentPage = totalPages;
   const start = (currentPage - 1) * (size || 1);
   const visible = size > 0 ? filteredCards.slice(start, start + size) : [];
   gallery.append(...visible);
   document.getElementById('resultCount').textContent =
     `${filteredCards.length} item${filteredCards.length === 1 ? '' : 's'}`;
-  renderPagination(totalPages);
+  updatePagination();
+  if (scrollTop) window.scrollTo({ top: 0, behavior: 'smooth' });
 }
 
-function setTheme(theme) {
-  document.body.dataset.theme = theme;
-  localStorage.setItem('theme', theme);
-  themeToggle.textContent = theme === 'dark' ? 'Light mode' : 'Dark mode';
-}
+previousPage.addEventListener('click', () => {
+  if (currentPage > 1) {
+    currentPage -= 1;
+    renderPage(true);
+  }
+});
+nextPage.addEventListener('click', () => {
+  if (currentPage < totalPages) {
+    currentPage += 1;
+    renderPage(true);
+  }
+});
+pageJump.addEventListener('change', event => {
+  const requested = Number(event.target.value);
+  if (!Number.isFinite(requested)) return;
+  currentPage = Math.min(totalPages, Math.max(1, Math.round(requested)));
+  renderPage(true);
+});
+pageJump.addEventListener('keydown', event => {
+  if (event.key === 'Enter') event.target.blur();
+});
 
 populateFilters();
 albumFilter.addEventListener('change', applyFilters);
@@ -489,20 +560,9 @@ yearFilter.addEventListener('change', applyFilters);
 extensionFilter.addEventListener('change', applyFilters);
 searchInput.addEventListener('input', applyFilters);
 pageSize.addEventListener('change', applyFilters);
-themeToggle.addEventListener('click', () => {
-  setTheme(document.body.dataset.theme === 'dark' ? 'light' : 'dark');
-});
-setTheme(localStorage.getItem('theme') || 'light');
 applyFilters();
 </script>
 """
-
-    subtitle_html = f'<div class="subtitle">{html.escape(subtitle)}</div>' if subtitle else ""
-    back_html = (
-        f'<div class="snapshot-link"><a href="{html.escape(back_href, quote=True)}">Latest timeline</a></div>'
-        if back_href
-        else ""
-    )
 
     return f"""<!doctype html>
 <html lang="en">
@@ -514,49 +574,63 @@ applyFilters();
 <title>{html.escape(title)}</title>
 <style>
 :root {{ color-scheme: light }}
-body {{ font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif; margin: 0; background: #f5f5f7; color: #1d1d1f }}
+* {{ box-sizing: border-box }}
+body {{ font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif; margin: 0; padding-bottom: 68px; background: #f5f5f7; color: #1d1d1f }}
 body[data-theme="dark"] {{ color-scheme: dark; background: #111; color: #f5f5f7 }}
-.header {{ text-align: center; padding: 24px 16px 8px }}
-.subtitle {{ color: #86868b; font-size: .95em; margin-top: 4px }}
-.toolbar {{ display: flex; flex-wrap: wrap; justify-content: center; gap: 8px; padding: 12px 20px }}
-.toolbar select,.toolbar input,.toolbar button,.page-button {{ border: 1px solid #d2d2d7; border-radius: 8px; background: white; color: inherit; padding: 8px 10px }}
-body[data-theme="dark"] .toolbar select,body[data-theme="dark"] .toolbar input,body[data-theme="dark"] .toolbar button,body[data-theme="dark"] .page-button {{ background: #222; border-color: #444 }}
-#searchInput {{ min-width: 220px }}
-.result-count {{ text-align: center; color: #86868b }}
-.pagination {{ display:flex; flex-wrap:wrap; justify-content:center; gap:6px; padding:12px }}
-.pagination label {{ align-self:center }}
-.page-jump {{ width:72px; border:1px solid #d2d2d7; border-radius:8px; padding:8px; background:white; color:inherit }}
-body[data-theme="dark"] .page-jump {{ background:#222; border-color:#444 }}
-.page-button.active {{ background:#0071e3 !important; color:white }}
-.history-panel {{ max-width: 960px; margin: 8px auto 12px; padding: 10px 16px; background: white; border: 1px solid #d2d2d7; border-radius: 10px }}
-body[data-theme="dark"] .history-panel {{ background: #1d1d1f; border-color: #333 }}
-.history-panel summary {{ cursor: pointer; font-weight: 600 }}
-.history-list {{ margin: 10px 0 4px; padding-left: 20px; display: flex; flex-direction: column; gap: 6px }}
+.topbar {{ display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 8px 16px; background: rgba(255,255,255,.92); border-bottom: 1px solid #d2d2d7 }}
+body[data-theme="dark"] .topbar {{ background: rgba(24,24,26,.94); border-color: #2f2f33 }}
+.topbar-brand {{ display: flex; align-items: center; gap: 8px; flex-shrink: 0; min-width: 0 }}
+.brand-title {{ margin: 0; font-size: 1rem; font-weight: 700; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 240px }}
+.subtitle {{ color: #86868b; font-size: .82rem; white-space: nowrap }}
+.result-count {{ color: #86868b; font-size: .8rem; white-space: nowrap }}
+.nav-link {{ color: #0071e3; text-decoration: none; font-size: .85rem; font-weight: 600; white-space: nowrap }}
+.nav-link:hover {{ text-decoration: underline }}
+.toolbar {{ display: flex; align-items: center; flex-wrap: nowrap; gap: 6px; min-width: 0; flex: 1; justify-content: flex-end }}
+.toolbar select,.toolbar input,.toolbar button,.history-panel summary,.page-button {{ border: 1px solid #d2d2d7; border-radius: 7px; background: white; color: inherit; padding: 5px 8px; font-size: .82rem; line-height: 1.2; height: 30px }}
+.toolbar button,.page-button {{ cursor: pointer; white-space: nowrap }}
+.page-button:disabled {{ opacity: .45; cursor: default }}
+body[data-theme="dark"] .toolbar select,body[data-theme="dark"] .toolbar input,body[data-theme="dark"] .toolbar button,body[data-theme="dark"] .history-panel summary,body[data-theme="dark"] .page-button {{ background: #222; border-color: #444 }}
+#albumFilter,#yearFilter,#extensionFilter,#pageSize {{ max-width: 130px }}
+#searchInput {{ flex: 1 1 140px; min-width: 100px; max-width: 240px }}
+.history-panel {{ position: relative; flex-shrink: 0 }}
+.history-panel summary {{ list-style: none; display: inline-flex; align-items: center; cursor: pointer; white-space: nowrap; font-weight: 500 }}
+.history-panel summary::-webkit-details-marker {{ display: none }}
+.history-list {{ position: absolute; right: 0; top: calc(100% + 6px); z-index: 40; min-width: 280px; max-width: min(90vw, 420px); max-height: 60vh; overflow: auto; margin: 0; padding: 10px 14px 10px 26px; background: white; border: 1px solid #d2d2d7; border-radius: 10px; box-shadow: 0 10px 28px rgba(0,0,0,.16); display: flex; flex-direction: column; gap: 6px; font-size: .85rem }}
+body[data-theme="dark"] .history-list {{ background: #1d1d1f; border-color: #3a3a3e }}
 .history-list a {{ color: #0071e3; text-decoration: none }}
 .history-list a:hover {{ text-decoration: underline }}
-.history-meta {{ color: #86868b; font-size: .88em }}
-.removals-notice {{ max-width: 960px; margin: 8px auto 12px; padding: 12px 16px; background: #fff8e6; border: 1px solid #f0d58c; border-radius: 10px; font-size: .9em }}
+.history-meta {{ color: #86868b; font-size: .84em }}
+.removals-notice {{ max-width: 1400px; margin: 10px auto 0; padding: 8px 14px; background: #fff8e6; border: 1px solid #f0d58c; border-radius: 8px; font-size: .84rem }}
 body[data-theme="dark"] .removals-notice {{ background: #2d2614; border-color: #6b5620 }}
-.removals-title {{ font-weight: 600; margin-bottom: 6px }}
-.removals-notice ul {{ margin: 0; padding-left: 20px }}
-.gallery {{ display: grid; grid-template-columns: repeat(auto-fill, minmax(300px, 1fr)); gap: 20px; max-width: 1400px; margin: 20px auto; padding: 0 20px }}
-.card {{ background: white; border-radius: 12px; overflow: hidden; box-shadow: 0 4px 12px rgba(0,0,0,.08) }}
+.removals-title {{ font-weight: 600; margin-bottom: 4px }}
+.removals-notice ul {{ margin: 0; padding-left: 18px }}
+.gallery {{ display: grid; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); gap: 14px; max-width: 1520px; margin: 12px auto; padding: 0 14px }}
+.card {{ background: white; border-radius: 10px; overflow: hidden; box-shadow: 0 2px 8px rgba(0,0,0,.07) }}
 body[data-theme="dark"] .card {{ background: #1d1d1f }}
-.info {{ padding: 16px; display: flex; flex-direction: column; gap: 8px }}
-.date {{ color: #86868b; font-size: .82em }}
-.caption {{ font-weight: 600; line-height: 1.4 }}
-.filename {{ font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size:.78em; color:#86868b; overflow-wrap:anywhere }}
-.likes {{ color: #e0245e; background: #fef2f5; border-radius: 6px; padding: 6px 10px; font-size: .85em }}
-.comments {{ background: #f5f5f7; border-radius: 8px; padding: 10px 12px; font-size: .85em }}
+.info {{ padding: 10px 12px; display: flex; flex-direction: column; gap: 6px }}
+.date {{ color: #86868b; font-size: .78rem }}
+.caption {{ font-weight: 600; font-size: .9rem; line-height: 1.35 }}
+.filename {{ font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size:.74rem; color:#86868b; overflow-wrap:anywhere }}
+.likes {{ color: #e0245e; background: #fef2f5; border-radius: 6px; padding: 4px 8px; font-size: .8rem }}
+body[data-theme="dark"] .likes {{ background: #3a1c26; color: #ff7a9f }}
+.comments {{ background: #f5f5f7; border-radius: 7px; padding: 8px 10px; font-size: .8rem }}
 body[data-theme="dark"] .comments {{ background: #2c2c2e }}
-.comments-title {{ font-weight: bold; color: #86868b; margin-bottom: 6px }}
-.comment-item {{ margin-bottom: 6px }}
+.comments-title {{ font-weight: bold; color: #86868b; margin-bottom: 4px }}
+.comment-item {{ margin-bottom: 4px }}
 .author {{ color: #0071e3; font-weight: bold }}
-.snapshot-link {{ text-align: center; padding-bottom: 8px }}
-.snapshot-link a {{ color: #0071e3 }}
 .media-open {{ display:block; width:100%; border:0; padding:0; background:transparent; cursor:pointer }}
-.raw-media {{ min-height:260px; display:flex; align-items:center; justify-content:center; background:#ddd }}
+.raw-media {{ min-height:200px; display:flex; align-items:center; justify-content:center; background:#ddd }}
 body[data-theme="dark"] .raw-media {{ background:#2c2c2e }}
+.bottom-bar {{ position: fixed; left: 50%; transform: translateX(-50%); bottom: 12px; z-index: 30; display: flex; align-items: center; gap: 8px; padding: 6px 12px; border-radius: 999px; background: rgba(255,255,255,.92); border: 1px solid #d2d2d7; box-shadow: 0 6px 20px rgba(0,0,0,.14); backdrop-filter: blur(10px); max-width: calc(100vw - 20px); overflow-x: auto }}
+body[data-theme="dark"] .bottom-bar {{ background: rgba(29,29,31,.92); border-color: #3a3a3e }}
+.pagination {{ display: flex; align-items: center; gap: 6px; font-size: .82rem }}
+.pagination label {{ white-space: nowrap }}
+.page-jump {{ width: 56px; height: 30px; border: 1px solid #d2d2d7; border-radius: 7px; padding: 4px 6px; background: white; color: inherit; font-size: .82rem; text-align: center }}
+body[data-theme="dark"] .page-jump {{ background: #222; border-color: #444 }}
+.page-total {{ white-space: nowrap; color: #86868b }}
+.bar-divider {{ width: 1px; height: 18px; background: #d2d2d7; flex-shrink: 0 }}
+body[data-theme="dark"] .bar-divider {{ background: #444 }}
+.top-button {{ font-weight: 600 }}
 dialog {{ width:min(1100px, 92vw); max-height:92vh; border:0; border-radius:12px; padding:0; background:white; color:#1d1d1f }}
 dialog::backdrop {{ background:rgba(0,0,0,.75) }}
 body[data-theme="dark"] dialog {{ background:#1d1d1f; color:#f5f5f7 }}
@@ -566,16 +640,19 @@ body[data-theme="dark"] dialog {{ background:#1d1d1f; color:#f5f5f7 }}
 .dialog-details dt {{ font-weight:bold; margin-top:8px }}
 .dialog-details dd {{ margin-left:0; overflow-wrap:anywhere }}
 .dialog-actions {{ display:flex; justify-content:flex-end; gap:8px; padding:12px 20px; border-top:1px solid #ddd }}
+@media (max-width: 960px) {{
+  .topbar {{ flex-wrap: wrap }}
+  .toolbar {{ flex-wrap: wrap; justify-content: flex-start }}
+  .history-list {{ left: 0; right: auto }}
+}}
 @media (max-width:800px) {{ .dialog-grid {{ grid-template-columns:1fr }} }}
 </style>
 </head>
 <body>
-<div class="header"><h1>{html.escape(title)}</h1>{subtitle_html}</div>
-{toolbar}
-{back_html}
-{history_html}
+{topbar_html}
 {removals_html}
 <div class="gallery">{cards}</div>
+{bottom_bar_html}
 <dialog id="mediaDialog">
   <div class="dialog-grid">
     <div id="dialogPreview" class="dialog-media"></div>

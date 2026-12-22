@@ -341,3 +341,56 @@ def test_renderer_isolates_same_run_id_across_albums_and_renders_history_and_rem
     assert f'href="history/travel/{run_id}.html"' in index
     assert 'id="removalsNotice"' in index
     assert "old-fam.jpg" in index
+
+
+def test_renderer_uses_single_line_topbar_and_fixed_bottom_bar(tmp_path: Path):
+    run_id = "2026-12-22T10-00-00Z"
+    media_dir = tmp_path / "albums" / "family" / "media"
+    snapshot = tmp_path / "albums" / "family" / "snapshots" / run_id
+    media_dir.mkdir(parents=True)
+    snapshot.mkdir(parents=True)
+    (media_dir / "photo.jpg").write_bytes(b"jpg")
+    (snapshot / "manifest.json").write_text(
+        f'{{"album_id":"family","album_name":"Family","run_id":"{run_id}","media_count":1,"removals":[]}}'
+    )
+    (snapshot / "photo.jpg.json").write_text(
+        '{"id":"photo","filename":"photo.jpg","uploaded_at":"2026-12-22T09:00:00Z",'
+        '"media_path":"../../media/photo.jpg","components":["photo.jpg"],"comments":[],"reactions":[]}'
+    )
+
+    output = tmp_path / "site"
+    render_timeline(tmp_path, output)
+
+    index = (output / "index.html").read_text()
+    topbar_section = index.split('<header class="topbar" id="topBar">', 1)[1].split("</header>", 1)[0]
+    for control_id in (
+        'id="resultCount"',
+        'id="albumFilter"',
+        'id="yearFilter"',
+        'id="extensionFilter"',
+        'id="searchInput"',
+        'id="pageSize"',
+        'id="historyPanel"',
+        'id="themeToggle"',
+    ):
+        assert control_id in topbar_section
+
+    bottom_bar_section = index.split('<nav class="bottom-bar" id="bottomBar"', 1)[1].split("</nav>", 1)[0]
+    for control_id in (
+        'id="pagination"',
+        'id="previousPage"',
+        'id="pageJump"',
+        'id="pageTotal"',
+        'id="nextPage"',
+        'id="scrollTopBtn"',
+    ):
+        assert control_id in bottom_bar_section
+
+    assert ".bottom-bar { position: fixed;" in index
+    assert ".innerHTML =" not in index
+
+    history = (output / "history" / "family" / f"{run_id}.html").read_text()
+    history_bottom = history.split('<nav class="bottom-bar" id="bottomBar"', 1)[1].split("</nav>", 1)[0]
+    assert 'href="../../index.html"' in history_bottom
+    assert 'id="scrollTopBtn"' in history_bottom
+
