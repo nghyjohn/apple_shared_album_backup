@@ -1370,6 +1370,7 @@ dialog::backdrop {{
 }}
 .dialog-actions button:hover {{ background: var(--control-hover); border-color: var(--border-strong) }}
 body[data-theme="cyberpunk"] {{
+  font-family: "SF Mono", ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
   background-image:
     linear-gradient(rgba(0, 240, 255, .035) 1px, transparent 1px),
     linear-gradient(90deg, rgba(0, 240, 255, .035) 1px, transparent 1px),
@@ -1408,9 +1409,13 @@ body[data-theme="cyberpunk"] .brand-title::before {{
   color: var(--cp-red);
   text-shadow: 0 0 10px rgba(255, 0, 60, .65);
 }}
+body[data-theme="cyberpunk"] .subtitle {{
+  text-transform: uppercase;
+  letter-spacing: .05em;
+  color: var(--cyber);
+}}
 body[data-theme="cyberpunk"] .result-count {{
   border-radius: 2px;
-  font-family: "SF Mono", ui-monospace, SFMono-Regular, Menlo, monospace;
   text-transform: uppercase;
   letter-spacing: .06em;
   color: var(--cyber);
@@ -1429,16 +1434,23 @@ body[data-theme="cyberpunk"] .history-panel summary,
 body[data-theme="cyberpunk"] .page-button,
 body[data-theme="cyberpunk"] .page-jump {{
   border-radius: 2px;
-  font-family: "SF Mono", ui-monospace, SFMono-Regular, Menlo, monospace;
-  letter-spacing: .03em;
+  letter-spacing: .04em;
+  text-transform: uppercase;
+  font-size: .75rem;
   clip-path: polygon(0 0, calc(100% - 7px) 0, 100% 7px, 100% 100%, 7px 100%, 0 calc(100% - 7px));
+}}
+body[data-theme="cyberpunk"] .toolbar > input {{ text-transform: none }}
+body[data-theme="cyberpunk"] .toolbar > input::placeholder {{ text-transform: uppercase; letter-spacing: .06em; color: rgba(0, 240, 255, .55) }}
+body[data-theme="cyberpunk"] .toolbar > select option {{
+  background: #090c14;
+  color: var(--accent);
+  font-family: inherit;
 }}
 body[data-theme="cyberpunk"] #themeToggle {{
   background: var(--accent);
   color: #05060b;
   border-color: var(--accent);
   font-weight: 800;
-  text-transform: uppercase;
   box-shadow: 0 0 14px rgba(252, 238, 10, .45);
 }}
 body[data-theme="cyberpunk"] #themeToggle:hover {{
@@ -1453,11 +1465,69 @@ body[data-theme="cyberpunk"] .removals-notice {{
   border-radius: 2px;
   border-color: rgba(252, 238, 10, .45);
 }}
+body[data-theme="cyberpunk"] .filter-menu-header {{
+  color: var(--accent);
+  letter-spacing: .09em;
+  border-bottom-color: rgba(252, 238, 10, .28);
+}}
+body[data-theme="cyberpunk"] .filter-clear {{
+  border-radius: 2px;
+  text-transform: uppercase;
+  letter-spacing: .06em;
+  color: var(--cyber);
+  border-color: rgba(0, 240, 255, .45);
+}}
+body[data-theme="cyberpunk"] .filter-clear:hover:not(:disabled) {{
+  background: var(--accent);
+  border-color: var(--accent);
+  color: #05060b;
+}}
+body[data-theme="cyberpunk"] .filter-option {{
+  border-radius: 2px;
+  font-size: .78rem;
+  letter-spacing: .04em;
+  color: var(--text);
+}}
+body[data-theme="cyberpunk"] .filter-option:hover {{
+  background: rgba(252, 238, 10, .14);
+  color: var(--accent);
+  box-shadow: inset 2px 0 0 var(--accent);
+}}
+body[data-theme="cyberpunk"] .filter-option:has(input:checked) {{
+  color: var(--accent);
+  background: rgba(252, 238, 10, .08);
+}}
+body[data-theme="cyberpunk"] .filter-option-text {{ letter-spacing: .04em }}
 body[data-theme="cyberpunk"] .filter-option-count {{
   border-radius: 2px;
   color: var(--cyber);
-  border-color: rgba(0, 240, 255, .35);
+  background: rgba(0, 240, 255, .10);
+  border-color: rgba(0, 240, 255, .38);
 }}
+body[data-theme="cyberpunk"] .filter-empty {{
+  text-transform: uppercase;
+  letter-spacing: .06em;
+  color: var(--muted);
+}}
+body[data-theme="cyberpunk"] .history-list li {{
+  border-radius: 2px;
+  font-size: .77rem;
+  letter-spacing: .03em;
+}}
+body[data-theme="cyberpunk"] .history-list li:hover {{
+  background: rgba(252, 238, 10, .12);
+  box-shadow: inset 2px 0 0 var(--accent);
+}}
+body[data-theme="cyberpunk"] .history-list a {{ color: var(--cyber) }}
+body[data-theme="cyberpunk"] .history-list a:hover {{ color: var(--accent); text-decoration: none }}
+body[data-theme="cyberpunk"] .history-meta {{ color: var(--muted); letter-spacing: .03em }}
+body[data-theme="cyberpunk"] .removals-title {{
+  color: var(--cp-red);
+  text-transform: uppercase;
+  letter-spacing: .07em;
+  font-size: .76rem;
+}}
+body[data-theme="cyberpunk"] .removals-notice strong {{ color: var(--accent) }}
 body[data-theme="cyberpunk"] .card {{
   border-radius: 2px;
   border-top: 2px solid var(--accent);
@@ -1468,6 +1538,8 @@ body[data-theme="cyberpunk"] .card:hover {{
   border-top-color: var(--cp-red);
 }}
 body[data-theme="cyberpunk"] .filename {{ color: var(--cyber); letter-spacing: .04em }}
+body[data-theme="cyberpunk"] .date {{ letter-spacing: .04em }}
+body[data-theme="cyberpunk"] .caption {{ font-size: .84rem; letter-spacing: .01em }}
 body[data-theme="cyberpunk"] .video-play {{
   border-radius: 2px;
   border-color: var(--accent);
@@ -1486,11 +1558,21 @@ body[data-theme="cyberpunk"] .raw-badge,
 body[data-theme="cyberpunk"] .nav-link {{
   border-radius: 2px;
 }}
+body[data-theme="cyberpunk"] .likes {{ font-size: .74rem; letter-spacing: .03em }}
+body[data-theme="cyberpunk"] .comments-title {{ color: var(--accent); letter-spacing: .09em }}
+body[data-theme="cyberpunk"] .author {{ color: var(--cyber) }}
 body[data-theme="cyberpunk"] .bottom-bar {{
   border-radius: 2px;
   border-color: rgba(252, 238, 10, .50);
   clip-path: polygon(12px 0, 100% 0, 100% calc(100% - 12px), calc(100% - 12px) 100%, 0 100%, 0 12px);
 }}
+body[data-theme="cyberpunk"] .pagination label,
+body[data-theme="cyberpunk"] .page-total {{
+  text-transform: uppercase;
+  font-size: .74rem;
+  letter-spacing: .06em;
+}}
+body[data-theme="cyberpunk"] .page-total {{ color: var(--cyber) }}
 body[data-theme="cyberpunk"] .top-button,
 body[data-theme="cyberpunk"] .dialog-actions a {{
   background: var(--accent);
@@ -1513,12 +1595,15 @@ body[data-theme="cyberpunk"] dialog {{
   border-color: var(--accent);
   box-shadow: 0 28px 80px rgba(0, 0, 0, .82), 0 0 28px rgba(252, 238, 10, .20);
 }}
-body[data-theme="cyberpunk"] .dialog-details h3 {{
-  font-family: "SF Mono", ui-monospace, SFMono-Regular, Menlo, monospace;
-  color: var(--accent);
+body[data-theme="cyberpunk"] .dialog-details h3 {{ color: var(--accent); letter-spacing: .12em }}
+body[data-theme="cyberpunk"] .dialog-details dt {{ color: var(--cyber); letter-spacing: .08em }}
+body[data-theme="cyberpunk"] .dialog-actions button {{
+  border-radius: 2px;
+  text-transform: uppercase;
+  letter-spacing: .05em;
+  font-size: .75rem;
+  clip-path: polygon(0 0, calc(100% - 7px) 0, 100% 7px, 100% 100%, 7px 100%, 0 calc(100% - 7px));
 }}
-body[data-theme="cyberpunk"] .dialog-details dt {{ color: var(--cyber) }}
-body[data-theme="cyberpunk"] .dialog-actions button {{ border-radius: 2px }}
 @media (max-width: 960px) {{
   .topbar {{ flex-wrap: wrap }}
   .toolbar {{ flex-wrap: wrap; justify-content: flex-start }}
