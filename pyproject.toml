@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "apple-share-album-backup"
-version = "0.1.0"
+version = "1.0.0"
 description = "Backup macOS iCloud Photos Shared Albums, preserve comments and likes, and create a static photo timeline"
 readme = "README.md"
 requires-python = ">=3.12"
@@ -16,9 +16,22 @@ authors = [
 maintainers = [
     { name = "John Ng" },
 ]
-keywords = ["apple", "icloud", "photos", "shared-album", "backup", "macos", "osxphotos", "timeline"]
+keywords = [
+    "apple-photos",
+    "icloud-photos",
+    "icloud-shared-album",
+    "shared-album",
+    "macos",
+    "osxphotos",
+    "photo-backup",
+    "live-photos",
+    "exif",
+    "deduplication",
+    "offline-gallery",
+    "static-timeline",
+]
 classifiers = [
-    "Development Status :: 4 - Beta",
+    "Development Status :: 5 - Production/Stable",
     "Environment :: Console",
     "Environment :: MacOS X",
     "Intended Audience :: End Users/Desktop",

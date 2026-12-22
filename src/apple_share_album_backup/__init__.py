@@ -4,4 +4,4 @@
 
 __author__ = "John Ng"
 __license__ = "MIT"
-__version__ = "0.1.0"
+__version__ = "1.0.0"
