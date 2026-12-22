@@ -90,6 +90,8 @@ The technical flow is:
 4. Python writes lightweight JSON metadata (`manifest.json` and per-item sidecars) into `albums/<album-id>/snapshots/<run-id>/` pointing to the shared media store, while retaining removed media locally for earlier snapshots.
 5. The HTML renderer creates the timeline.
 
+For a deeper technical walkthrough—including module responsibilities, JSON schemas, deduplication mechanics, security controls, and testing—see [Architecture & Technical Documentation](docs/ARCHITECTURE.md) and the [Glossary](GLOSSARY.md).
+
 ## Files created
 
 All files are created inside the same working root directory by default:
